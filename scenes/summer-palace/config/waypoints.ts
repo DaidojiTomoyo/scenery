@@ -10,14 +10,14 @@ const corridorAhead = polylineSample(longCorridor, 0.44).point;
 export const waypoints = {
   zhichun: {
     name: "知春亭",
-    ...lookingAt([446.5, -400.0], axis.foxiangPlinth),
-    pitch: 0.045,
-    intro: "临湖小岛斜望万寿山佛香阁与西山全景",
+    ...lookingAt([441.5, -391.5], axis.foxiangPlinth),
+    pitch: 0.04,
+    intro: "临湖石坪斜望万寿山佛香阁与西山全景",
   },
   yunhui: {
     name: "云辉玉宇",
-    ...lookingAt([8.5, -478.0], axis.foxiangPlinth),
-    pitch: 0.145,
+    ...lookingAt([8.5, -467.2], axis.foxiangPlinth),
+    pitch: 0.125,
     intro: "由临湖牌楼步入中轴，仰望排云殿与佛香阁",
   },
   paiyun: {
@@ -46,7 +46,7 @@ export const waypoints = {
   },
   marbleBoat: {
     name: "清晏舫",
-    ...lookingAt([-352.0, -521.0], landmarks.marbleBoat),
+    ...lookingAt([-346.5, -518.5], landmarks.marbleBoat),
     pitch: 0.045,
     intro: "长廊西端临水近观汉白玉石舫与明轮舱楼",
   },

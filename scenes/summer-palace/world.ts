@@ -1,9 +1,12 @@
+import * as T from "three";
 import type { Runtime } from "@/engine/core/runtime";
 import type { atmosphere } from "@/engine/environment/atmosphere";
 import { willowTime } from "@/models/vegetation/willow";
 import { createBoat } from "@/models/vehicles/boat";
+import { assetUrl } from "@/shared/assets";
 import { createLongCorridor } from "./core/corridor";
 import { createCoreLandmarks } from "./core/landmarks";
+import { createImperialTextures } from "./core/materials";
 import { createPaving } from "./core/paving";
 import { createTerrain } from "./terrain";
 import type { WaypointId } from "./config/waypoints";
@@ -20,24 +23,45 @@ export async function buildWorld(
     signal.throwIfAborted();
   };
 
-  const { terrain, height } = await createTerrain(weather.hills, signal);
-  signal.throwIfAborted();
+  const tex = createImperialTextures();
+
+  // Load real terrain DEM and photographic foliage sprig texture in parallel
+  const [{ terrain, height }, sprig] = await Promise.all([
+    createTerrain(weather.hills, tex, signal),
+    new T.TextureLoader().loadAsync(assetUrl("/lake/sprig.webp")).catch(() => undefined),
+  ]);
+  if (signal.aborted) {
+    sprig?.dispose();
+    signal.throwIfAborted();
+  }
+  if (sprig) sprig.colorSpace = T.SRGBColorSpace;
+
   weather.finish(terrain);
   world.add(terrain);
   warmup(world);
 
   await pause();
-  const paving = createPaving();
+  const paving = createPaving(tex);
   weather.finish(paving);
   world.add(paving);
 
   await pause();
-  const corridor = createLongCorridor(weather.night);
+  const corridor = createLongCorridor(weather.night, tex);
   weather.finish(corridor.group);
   world.add(corridor.group);
 
   await pause();
-  const core = await createCoreLandmarks(weather.hills, height, weather.night, mobile, signal);
+  const core = await createCoreLandmarks(
+    weather.hills,
+    tex,
+    height,
+    weather.night,
+    weather.clock,
+    weather.lotus,
+    sprig,
+    mobile,
+    signal,
+  );
   signal.throwIfAborted();
   weather.finish(core.group);
   world.add(core.group);

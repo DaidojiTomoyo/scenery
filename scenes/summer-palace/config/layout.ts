@@ -132,15 +132,15 @@ export const eastShorePath: Point[] = [
 // West extension from Long Corridor west end -> 清晏舫 (Marble Boat) stone quay
 export const marbleBoatQuay: Point[] = [
   [-315.43, -501.77],
-  [-335, -508],
-  [-352, -518],
-  [-364, -523],
+  [-332, -508],
+  [-345, -516],
+  [-353, -523],
 ];
 
 // Central Imperial Axis climb from 云辉玉宇牌坊 -> 排云门 -> 排云殿前庭 -> 佛香阁高台 -> 智慧海
 // Includes east/west bypass terraces around 排云殿 and 佛香阁 so visitors walk cleanly around halls.
 export const lowerAxisPath: Point[] = [
-  [8.5, -476],
+  [8.5, -468.5],
   [8.47, -480.06],
   [7.0, -496],
   [5.73, -508.28],
@@ -273,16 +273,16 @@ export const walkPaths: PathSpec[] = [
 // Rectangular or circular open plazas where visitors can roam freely
 export type Plaza = { x: number; z: number; rx: number; rz: number; y: number };
 export const plazas: Plaza[] = [
-  // 云辉玉宇临湖广场
-  { x: 8.5, z: -486, rx: 18, rz: 10, y: shoreDeckY },
+  // 云辉玉宇临湖御码头广场
+  { x: 10.0, z: -480, rx: 19, rz: 14, y: shoreDeckY },
   // 排云殿前庭
   { x: 1.5, z: -553, rx: 22, rz: 12, y: axis.paiyunY },
   // 佛香阁南观景石台
   { x: -6.27, z: -635.5, rx: 14, rz: 5.5, y: axis.foxiangTerraceY },
   // 智慧海山顶观景坪
   { x: -6.63, z: -689, rx: 12, rz: 5.5, y: axis.zhihuiY },
-  // 清晏舫临水石坪
-  { x: -358, z: -522, rx: 11, rz: 7, y: shoreDeckY },
+  // 清晏舫临水石坪（东岸侧望石舫全景，不与船体相交）
+  { x: -348, z: -518, rx: 10, rz: 7, y: shoreDeckY },
   // 知春岛石坪
   { x: 453, z: -384.4, rx: 16, rz: 18, y: shoreDeckY },
 ];
@@ -296,8 +296,8 @@ export const obstacles: Obstacle[] = [
   { x: -0.87, z: -581.86, rx: 16.5, rz: 11.5 },
   // 智慧海殿体
   { x: -6.63, z: -698.63, rx: 9.5, rz: 5.5 },
-  // 清晏舫船体
-  { x: -373.14, z: -532.09, rx: 17.5, rz: 5.2 },
+  // 清晏舫船体（真实南北朝向，船头朝南伸入昆明湖）
+  { x: -373.14, z: -532.09, rx: 5.5, rz: 18.2 },
   // 知春亭中心柱阵（可绕亭走动）
   { x: 453.07, z: -384.41, rx: 4.5, rz: 4.5 },
 ];

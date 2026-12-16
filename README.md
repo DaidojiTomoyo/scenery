@@ -40,7 +40,7 @@ pnpm run r2:sync -- --prefix summer-palace
 
 - 地形取自 [Copernicus GLO-30](https://registry.opendata.aws/copernicus-dem/) 的 N39 E116 与 N40 E116 图幅，保留 1 角秒原始格网（513 × 513，以昆明湖面 48 米海拔为基准），完整还原万寿山（+62.7 米）、玉泉山（+100.9 米）与西山山脊（+354.7 米）。原始数据署名与生成方式见 [terrain.txt](public/summer-palace/terrain.txt)。
 - 湖岸、岛屿、长廊与全园 21 处地标矢量提取自 © OpenStreetMap contributors（ODbL），坐标原点位于东经 116°16′05″、北纬 39°59′31″，输出在 [paths.json](public/summer-palace/paths.json)。
-- 佛香阁、排云殿、清晏舫、知春亭与玉峰塔使用 [build-models.ts](scripts/summer-palace/build-models.ts) 离线生成标准二进制 `.glb` 模型并存放于 R2；松柏林带、垂柳、长廊苏式彩画与花岗岩铺装由场景运行时实例化装配。日照采用 NOAA 北京经纬度太阳位置算法计算清晨至黄昏光线。
+- 佛香阁、排云殿、清晏舫、知春亭、云辉玉宇牌坊、排云门、智慧海与玉峰塔共 8 座建筑使用 [build-models.ts](scripts/summer-palace/build-models.ts) 离线生成带 UV 与细分材质桶的标准二进制 `.glb` 模型并存放于 R2；运行时通过 [materials.ts](scenes/summer-palace/core/materials.ts) 绑定程序化琉璃瓦垄、汉白玉石纹、青灰条石砌体、朱漆木纹、古旧苏式彩画与鎏金书法匾额，配合真三维前景古树、松柏林海、荷塘与真石拱桥装配。日照采用 NOAA 北京经纬度太阳位置算法计算清晨至黄昏光线。
 
 ## 宁波东钱湖
 

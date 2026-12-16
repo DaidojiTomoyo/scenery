@@ -37,7 +37,7 @@ function depressNearWalk(x: number, z: number, raw: number) {
     const nx = (x - plaza.x) / (plaza.rx + 8);
     const nz = (z - plaza.z) / (plaza.rz + 8);
     if (nx * nx + nz * nz < 1) {
-      return Math.min(raw, plaza.y - 0.35);
+      return Math.min(raw, plaza.y - 0.38);
     }
   }
   for (const path of walkPaths) {
@@ -46,7 +46,7 @@ function depressNearWalk(x: number, z: number, raw: number) {
     const m2 = margin * margin;
     for (let i = 1; i < path.points.length; i++) {
       const { d2 } = segmentProject(x, z, path.points[i - 1], path.points[i]);
-      if (d2 < m2) return Math.min(raw, shoreDeckY - 0.32);
+      if (d2 < m2) return Math.min(raw, shoreDeckY - 0.35);
     }
   }
   return raw;
@@ -75,7 +75,7 @@ export function buildRelief(data: Int16Array | null) {
     return depressNearWalk(x, z, Math.max(-2.0, sampleRaw(x, z)));
   };
 
-  // Build tiled patches across the full 12 × 15 km DEM extent (higher resolution in the central park)
+  // Non-overlapping tiled DEM patches with highest density (~6.5m) across Longevity Hill front slope
   const patches: T.BufferGeometry[] = [];
   function patch(x0: number, x1: number, z0: number, z1: number, cols: number, rows: number) {
     const geom = new T.PlaneGeometry(x1 - x0, z1 - z0, cols, rows);
@@ -96,10 +96,17 @@ export function buildRelief(data: Int16Array | null) {
     patches.push(geom);
   }
 
-  // Park core (higher vertex resolution for Longevity Hill & shores)
-  patch(-1300, 900, -1350, 1350, 128, 148);
-  // Jade Spring Hill & Western Hills (west)
-  patch(-6000, -1300, -4500, 3500, 110, 140);
+  // Longevity Hill front slope & north promenade (high resolution ~6.5m)
+  patch(-480, 560, -860, -450, 148, 66);
+  // Back Hill (后山) & northern park perimeter
+  patch(-480, 560, -1350, -860, 72, 48);
+  // Southern Kunming Lake basin & islands
+  patch(-480, 560, -450, 1350, 64, 96);
+  // West & East inner park flanks
+  patch(-1300, -480, -1350, 1350, 56, 120);
+  patch(560, 900, -1350, 1350, 32, 120);
+  // Jade Spring Hill & Western Hills (west borrowed scenery)
+  patch(-6000, -1300, -4500, 3500, 112, 142);
   // Far north hills (Baiwangshan & Fragrant Hills north ridge)
   patch(-6000, 3500, -7500, -1350, 120, 90);
   // Distant east & south gentle ground horizon

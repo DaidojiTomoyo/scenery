@@ -1,8 +1,12 @@
 import * as T from "three";
 import type { Environment } from "@/engine/environment/atmosphere";
+import { bankStone, rockGeometry } from "@/models/materials/stone";
+import { treeBeds } from "@/models/vegetation/botany";
 import { Grove } from "@/models/vegetation/grove";
+import { createLotusGeometry, createLotusMaterials } from "@/models/vegetation/lotus";
 import { createWillow } from "@/models/vegetation/willow";
 import { assetUrl } from "@/shared/assets";
+import { bankBatch } from "@/shared/instances";
 import { randomSource } from "@/shared/random";
 import {
   axis,
@@ -14,169 +18,255 @@ import {
   shoreDeckY,
   zhichunCenter,
 } from "../config/layout";
+import { createPlaque, enhanceImperialModel, type ImperialTextures } from "./materials";
 
-// Build procedural Beijing Imperial framing monuments:
-// - 云辉玉宇牌坊 (lakeside painted 4-pillar ceremonial archway)
-// - 排云门 (palace gatehouse on the lower central axis)
-// - 智慧海 (summit glazed-tile Buddha hall crowning Longevity Hill)
-function createAxisMonuments() {
+/**
+ * Mount authentic Qing gilded calligraphy plaques onto the 7 core landmarks.
+ */
+function createImperialPlaques() {
   const group = new T.Group();
-  const red = new T.MeshLambertMaterial({ color: 0x9c2c21 });
-  const blue = new T.MeshLambertMaterial({ color: 0x224c5e });
-  const gold = new T.MeshStandardMaterial({ color: 0xd9a126, roughness: 0.34, metalness: 0.12 });
-  const green = new T.MeshStandardMaterial({ color: 0x2b6b4d, roughness: 0.36, metalness: 0.08 });
-  const marble = new T.MeshLambertMaterial({ color: 0xe4e0d5 });
 
-  // 1. 云辉玉宇牌坊 (4 pillars, 3 bays, triple gilded glazed eaves)
-  const arch = new T.Group();
-  arch.position.set(axis.yunhui[0], shoreDeckY, axis.yunhui[1]);
-  for (const x of [-6.4, -2.6, 2.6, 6.4]) {
-    const base = new T.Mesh(new T.BoxGeometry(1.1, 1.3, 1.1), marble);
-    base.position.set(x, 0.65, 0);
-    arch.add(base);
-    const h = Math.abs(x) < 4 ? 8.8 : 7.4;
-    const col = new T.Mesh(new T.CylinderGeometry(0.24, 0.27, h, 8), red);
-    col.position.set(x, h / 2, 0);
-    col.castShadow = true;
-    arch.add(col);
-  }
-  const mainBeam = new T.Mesh(new T.BoxGeometry(13.6, 1.0, 0.65), blue);
-  mainBeam.position.set(0, 6.6, 0);
-  arch.add(mainBeam);
-  const centerRoof = new T.Mesh(new T.BoxGeometry(6.6, 0.9, 2.6), gold);
-  centerRoof.position.set(0, 9.2, 0);
-  centerRoof.castShadow = true;
-  arch.add(centerRoof);
-  for (const sx of [-1, 1]) {
-    const sideRoof = new T.Mesh(new T.BoxGeometry(4.6, 0.78, 2.2), gold);
-    sideRoof.position.set(sx * 4.8, 7.8, 0);
-    sideRoof.castShadow = true;
-    arch.add(sideRoof);
-  }
-  group.add(arch);
+  // 云辉玉宇牌坊 (South face: 云辉玉宇, North face: 星拱瑶枢)
+  const yunhuiSouth = createPlaque("云辉玉宇", 3.4, 1.25);
+  yunhuiSouth.position.set(axis.yunhui[0], shoreDeckY + 7.65, axis.yunhui[1] + 0.45);
+  group.add(yunhuiSouth);
 
-  // 2. 排云门 (Paiyun Gate — grand imperial crimson gatehouse)
-  const gate = new T.Group();
-  gate.position.set(axis.paiyunGate[0], 2.2, axis.paiyunGate[1]);
-  for (const sx of [-1, 1]) {
-    const wing = new T.Mesh(new T.BoxGeometry(6.8, 5.2, 6.6), red);
-    wing.position.set(sx * 6.0, 2.6, 0);
-    wing.castShadow = wing.receiveShadow = true;
-    gate.add(wing);
-  }
-  const lintel = new T.Mesh(new T.BoxGeometry(19.2, 1.5, 7.2), blue);
-  lintel.position.set(0, 5.4, 0);
-  gate.add(lintel);
-  const gRoof = new T.Mesh(new T.ConeGeometry(13.2, 4.4, 4), gold);
-  gRoof.rotation.y = Math.PI / 4;
-  gRoof.scale.set(1.25, 1, 0.68);
-  gRoof.position.set(0, 8.2, 0);
-  gRoof.castShadow = true;
-  gate.add(gRoof);
-  group.add(gate);
+  const yunhuiNorth = createPlaque("星拱瑶枢", 3.4, 1.25);
+  yunhuiNorth.position.set(axis.yunhui[0], shoreDeckY + 7.65, axis.yunhui[1] - 0.45);
+  yunhuiNorth.rotation.y = Math.PI;
+  group.add(yunhuiNorth);
 
-  // 3. 智慧海 (Sea of Wisdom — glazed yellow & emerald masonry hall atop Longevity Hill)
-  const hall = new T.Group();
-  hall.position.set(axis.zhihuiHai[0], axis.zhihuiY, axis.zhihuiHai[1]);
-  const plinth = new T.Mesh(new T.BoxGeometry(20, 4.5, 12.5), marble);
-  plinth.position.y = -1.6;
-  hall.add(plinth);
-  const body = new T.Mesh(new T.BoxGeometry(17.5, 7.2, 10.2), gold);
-  body.position.y = 4.2;
-  body.castShadow = body.receiveShadow = true;
-  hall.add(body);
-  const trim = new T.Mesh(new T.BoxGeometry(18.2, 1.1, 10.8), green);
-  trim.position.y = 7.8;
-  hall.add(trim);
-  const topRoof = new T.Mesh(new T.ConeGeometry(12.2, 4.2, 4), gold);
-  topRoof.rotation.y = Math.PI / 4;
-  topRoof.scale.set(1.28, 1, 0.72);
-  topRoof.position.y = 10.3;
-  topRoof.castShadow = true;
-  hall.add(topRoof);
-  group.add(hall);
+  // 排云门
+  const gatePlaque = createPlaque("排云门", 2.9, 1.15);
+  gatePlaque.position.set(axis.paiyunGate[0], 2.0 + 1.28 + 4.9, axis.paiyunGate[1] + 4.95);
+  group.add(gatePlaque);
+
+  // 排云殿 (tall vertical gilded plaque under upper eaves)
+  const paiyunPlaque = createPlaque("排云殿", 1.75, 2.55, { vertical: true });
+  paiyunPlaque.position.set(axis.paiyunHall[0], axis.paiyunY + 12.7, axis.paiyunHall[1] + 4.82);
+  group.add(paiyunPlaque);
+
+  // 佛香阁 (tall vertical grand gilded plaque facing Kunming Lake)
+  const foxiangPlaque = createPlaque("佛香阁", 2.4, 3.6, { vertical: true });
+  foxiangPlaque.position.set(axis.foxiangPlinth[0], axis.foxiangTerraceY + 13.8, axis.foxiangPlinth[1] + 12.2);
+  group.add(foxiangPlaque);
+
+  // 智慧海
+  const zhihuiPlaque = createPlaque("智慧海", 2.8, 1.1, { bg: "#1c4d3e" });
+  zhihuiPlaque.position.set(axis.zhihuiHai[0], axis.zhihuiY + 6.2, axis.zhihuiHai[1] + 6.05);
+  group.add(zhihuiPlaque);
+
+  // 知春亭
+  const zhichunPlaque = createPlaque("知春亭", 2.1, 0.82);
+  zhichunPlaque.position.set(zhichunCenter[0], shoreDeckY + 4.7, zhichunCenter[1] - 4.18);
+  zhichunPlaque.rotation.y = Math.PI;
+  group.add(zhichunPlaque);
+
+  // 清晏舫 (mounted on the eastern lakeside broadside facing the stone quay)
+  const boatPlaque = createPlaque("清晏舫", 2.3, 0.82);
+  boatPlaque.position.set(landmarks.marbleBoat[0] + 3.85, 5.45, landmarks.marbleBoat[1] + 0.3);
+  boatPlaque.rotation.y = Math.PI / 2 - 0.08;
+  group.add(boatPlaque);
 
   return group;
 }
 
-// Painterly Beijing lakeside weeping willows + Grove pine/cypress woodlands on Longevity Hill & islands
-function createImperialTrees(environment: Environment, heightAt: (x: number, z: number) => number, mobile: boolean) {
+/**
+ * Rich multi-layered imperial flora:
+ * 1. Photographic 3D foreground trees (treeBeds + sprig.webp + bark bump + Taihu rockeries) around key plazas
+ * 2. Graceful weeping willows framing Zhichun Island, East Shore, and Long Corridor waterfront
+ * 3. Calibrated sunlit Grove woodlands (760+ cypress/pine & scholar trees) blanketing Longevity Hill
+ */
+function createImperialTrees(
+  environment: Environment,
+  heightAt: (x: number, z: number) => number,
+  sprig: T.Texture | undefined,
+  mobile: boolean,
+) {
   const group = new T.Group();
   const rand = randomSource(1750);
 
-  // Graceful weeping willows framing Zhichun islands, East Shore, and Long Corridor waterfront
+  // 1. High-detail 3D foreground trees with real twisting trunks, bark bump, Taihu rockery, & sprig foliage (auto LOD)
+  const bed = treeBeds(group, mobile, sprig);
+  const heroTrees: [number, number, number, number, number, boolean, -1 | 1, boolean][] = [
+    // Zhichun Island foreground (right-side framing ancient tree; keep west horizon completely open for Jade Spring Hill!)
+    [438, shoreDeckY - 0.12, -400, 0.9, 1102, false, 1, true],
+    [465, shoreDeckY - 0.12, -372, 0.94, 1103, false, -1, true],
+    [464, shoreDeckY - 0.12, -396, 0.86, 1104, false, 1, false],
+    // Yunhui Arch & Paiyun Gate plaza flanking ancient scholar trees & pines
+    [-11, shoreDeckY - 0.08, -482, 1.08, 1105, false, -1, true],
+    [27, shoreDeckY - 0.08, -486, 1.02, 1106, false, 1, true],
+    [-14, 3.2, -522, 1.1, 1107, false, -1, false],
+    [24, 3.2, -524, 1.05, 1108, false, 1, false],
+    // Paiyun Hall forecourt ancient cypress guardians
+    [-23, axis.paiyunY - 0.15, -552, 1.15, 1109, false, -1, true],
+    [24, axis.paiyunY - 0.15, -552, 1.12, 1110, false, 1, true],
+    // Foxiang Ge high terrace flanking pines
+    [-26, axis.foxiangTerraceY - 1.2, -642, 0.95, 1111, true, -1, true],
+    [14, axis.foxiangTerraceY - 1.2, -642, 0.98, 1112, true, 1, true],
+    // Marble Boat quay & lakeside cove trees (framing broadside view without blocking hull)
+    [-335, shoreDeckY - 0.1, -502, 1.06, 1113, false, 1, true],
+    [-358, shoreDeckY - 0.1, -548, 0.96, 1114, false, -1, true],
+    // East Shore promenade foreground trees
+    [496, shoreDeckY - 0.08, -145, 1.1, 1115, true, -1, false],
+    [498, shoreDeckY - 0.08, -75, 1.05, 1116, true, 1, false],
+    [492, shoreDeckY - 0.08, 25, 1.08, 1117, true, -1, false],
+    [486, shoreDeckY - 0.08, -280, 1.02, 1118, true, 1, false],
+  ];
+  for (const [i, [x, y, z, scale, seed, rear, lean, rockery]] of heroTrees.entries()) {
+    if (mobile && rear && i % 2 === 1) continue;
+    bed(x, y, z, scale, seed, rear, lean, rockery);
+  }
+
+  // 2. Graceful weeping willows draping along Zhichun, East Shore, & Long Corridor waterfront
   const willowSpots: [number, number, number][] = [
-    [458, -406, 1.05], // Zhichun north shore framing view
-    [426, -382, 1.15], // zhichunWest islet (softens island edge)
-    [424, -395, 0.95],
-    [468, -372, 1.0],
-    [474, -444, 1.1],
-    [482, -295, 1.05],
-    [486, -185, 1.15],
-    [484, -45, 1.05],
-    [478, 95, 1.0],
-    [464, 215, 1.1],
-    [-342, -504, 1.0],
+    [454, -408, 1.05], // Zhichun north shore framing view
+    [418, -374, 1.05], // zhichunWest southern-tip willow (frames far left without blocking Jade Spring Hill)
+    [468, -365, 1.02],
+    [474, -444, 1.12],
+    [482, -295, 1.08],
+    [486, -185, 1.16],
+    [484, -45, 1.08],
+    [478, 95, 1.04],
+    [464, 215, 1.12],
+    [-332, -500, 1.05],
     [-250, -514, 1.05],
-    [115, -545, 1.05],
-    [280, -578, 1.0],
-    [422, -592, 1.05],
+    [-115, -504, 1.02],
+    [115, -545, 1.08],
+    [280, -578, 1.04],
+    [422, -592, 1.08],
   ];
   for (const [i, [x, z, scale]] of willowSpots.entries()) {
-    if (mobile && i > 4 && i % 2 === 1) continue;
+    if (mobile && i > 5 && i % 2 === 1) continue;
     const w = createWillow(420 + i * 37, 0.88 * scale);
     w.position.set(x, shoreDeckY - 0.1, z);
     w.rotation.y = rand() * Math.PI * 2;
     group.add(w);
   }
 
-  // Lush painterly pine & broadleaf groves using shared Grove + trees.webp
+  // 3. Sunlit painterly Grove canopy across Longevity Hill, Back Hill, & West Causeway.
+  // IMPORTANT: Grove multiplies vertex colors against trees.webp's pre-shaded green crowns,
+  // so light, atmospheric tint values (0x9eb898..0xd6e4ad) produce realistic sunlit pine & willow
+  // greens instead of crushed black silhouettes!
   const grove = new Grove(heightAt);
-  const pineTints = [0x3d5c3b, 0x355336, 0x47683e, 0x2f4b32];
-  const leafyTints = [0x517440, 0x5c7f47, 0x456639, 0x678348];
+  const pineTints = [0x9bb593, 0xa8c29d, 0x8ea987, 0xb5caa4];
+  const leafyTints = [0xc2dc9f, 0xd1e2a7, 0xb5cf96, 0xd8dea2];
 
-  // Dense ancient pine & cypress mantle across Longevity Hill (万寿山古柏苍松)
-  const hillCount = mobile ? 240 : 420;
+  // Dense ancient cypress & pine mantle across Longevity Hill (万寿山古柏苍松)
+  const hillCount = mobile ? 420 : 780;
   for (let i = 0; i < hillCount; i++) {
-    const x = -380 + rand() * 880;
-    const z = -525 - rand() * 290;
-    // Keep the immediate grand palace facades clear while framing the stairs naturally
-    if (Math.abs(x + 2) < 20 && z > -705 && z < -485) continue;
+    const x = -430 + rand() * 960;
+    const z = -518 - rand() * 340;
+    // Keep the central imperial axial corridor open so Paiyun Hall & Foxiang Ge citadel shine across Kunming Lake
+    if (Math.abs(x + 2) < 28 && z > -662 && z < -485) continue;
+    if (Math.abs(x + 6) < 20 && z > -708 && z <= -662) continue;
     const y = heightAt(x, z);
-    if (y < 1.8) continue;
-    const isPine = rand() < 0.72;
-    const w = (isPine ? 11 : 13) + rand() * 9;
-    const h = (isPine ? 15 : 13) + rand() * 10;
+    if (y < 1.3) continue;
+    const isPine = rand() < 0.68;
+    const w = (isPine ? 13 : 15) + rand() * 11;
+    const h = (isPine ? 16 : 14) + rand() * 11;
     const tint = isPine
       ? pineTints[Math.floor(rand() * pineTints.length)]
       : leafyTints[Math.floor(rand() * leafyTints.length)];
     grove.add(x, y, z, w, h, tint, isPine, true);
   }
 
-  // Lush grove clusters on zhichunWest islet, West Causeway islands, and East Shore
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    const r = 4 + rand() * 8;
-    grove.add(426 + Math.cos(a) * r, shoreDeckY - 0.15, -384 + Math.sin(a) * r, 9 + rand() * 5, 9 + rand() * 5, leafyTints[i % 4], i % 3 === 0, false);
+  // Lush hillside garden shrubbery & weathered mountain boulders immediately bordering the north flank of the Long Corridor
+  const corridorRocks = bankBatch();
+  const rDummy = new T.Object3D();
+  const rTint = new T.Color();
+  for (let frac = 0.02; frac <= 0.98; frac += 0.014) {
+    if (frac > 0.41 && frac < 0.52) continue; // Paiyun Gate axial opening
+    const { point } = polylineSample(longCorridor, frac);
+    // Low layered shrubs right beside corridor columns (3.8m..7m north) hiding bare slope
+    const sx = point[0] + (rand() - 0.5) * 4;
+    const sz = point[1] - 4.2 - rand() * 3.8;
+    const sy = Math.max(shoreDeckY - 0.15, heightAt(sx, sz) - 0.25);
+    grove.add(sx, sy, sz, 5.5 + rand() * 3.8, 3.8 + rand() * 3.2, leafyTints[Math.floor(rand() * 4)], false, true);
+    // Taller cypress & broadleaf backdrop behind the shrubs
+    if (rand() < 0.55) {
+      const gx = point[0] + (rand() - 0.5) * 8;
+      const gz = point[1] - 10 - rand() * 12;
+      const gy = Math.max(shoreDeckY, heightAt(gx, gz));
+      grove.add(gx, gy, gz, 13 + rand() * 6, 13 + rand() * 6, pineTints[Math.floor(rand() * 4)], rand() < 0.6, true);
+    }
+    // Natural Taihu / mountain rock outcrops bordering the corridor slope
+    if (rand() < 0.72) {
+      const rx = point[0] + (rand() - 0.5) * 3.5;
+      const rz = point[1] - 3.6 - rand() * 3.4;
+      const ry = Math.max(shoreDeckY - 0.1, heightAt(rx, rz) - 0.15);
+      rDummy.position.set(rx, ry + 0.35, rz);
+      rDummy.rotation.set(rand() * 0.4, rand() * Math.PI * 2, rand() * 0.4);
+      rDummy.scale.set(1.1 + rand() * 1.4, 0.75 + rand() * 0.9, 1.0 + rand() * 1.2);
+      rDummy.updateMatrix();
+      corridorRocks.push(rDummy.matrix, rTint.setScalar(0.58 + rand() * 0.38));
+    }
+  }
+  const cRockMesh = corridorRocks.mesh(rockGeometry(8, 6), bankStone(rand));
+  cRockMesh.castShadow = cRockMesh.receiveShadow = true;
+  group.add(cRockMesh);
+
+  // Low lakeside shrubs on zhichunWest southern tip (keep northwest lake vista completely unobstructed)
+  for (let i = 0; i < 4; i++) {
+    const a = 0.6 + i * 0.5;
+    const r = 3 + rand() * 4;
+    grove.add(
+      420 + Math.cos(a) * r,
+      shoreDeckY - 0.3,
+      -378 + Math.sin(a) * r,
+      4.5 + rand() * 2.5,
+      3.5 + rand() * 2.0,
+      leafyTints[i % 4],
+      false,
+      false,
+    );
   }
   for (const ring of islands.westCauseway) {
-    for (let i = 0; i < ring.length; i += 4) {
+    for (let i = 0; i < ring.length; i += 3) {
       const [px, pz] = ring[i];
-      grove.add(px, shoreDeckY - 0.1, pz, 12 + rand() * 8, 12 + rand() * 7, leafyTints[i % 4], i % 3 === 0, false);
+      grove.add(px, shoreDeckY - 0.15, pz, 13 + rand() * 8, 12.5 + rand() * 7, leafyTints[i % 4], i % 3 === 0, false);
     }
   }
   for (let i = 1; i < eastShorePath.length; i++) {
     const [x, z] = eastShorePath[i];
-    grove.add(x + 15 + rand() * 10, shoreDeckY, z + (rand() - 0.5) * 18, 12 + rand() * 6, 13 + rand() * 6, leafyTints[i % 4], i % 2 === 0, false);
+    grove.add(
+      x + 14 + rand() * 11,
+      shoreDeckY,
+      z + (rand() - 0.5) * 18,
+      13 + rand() * 7,
+      13.5 + rand() * 6.5,
+      leafyTints[i % 4],
+      i % 2 === 0,
+      false,
+    );
   }
-  for (const frac of [0.08, 0.24, 0.44, 0.72, 0.92]) {
-    const { point } = polylineSample(longCorridor, frac);
-    grove.add(point[0], shoreDeckY, point[1] - 11, 11 + rand() * 5, 12 + rand() * 5, pineTints[0], true, false);
-  }
-  grove.add(zhichunCenter[0] + 14, shoreDeckY - 0.1, zhichunCenter[1] - 12, 11, 12, leafyTints[0], false, false);
-  grove.add(zhichunCenter[0] - 12, shoreDeckY - 0.1, zhichunCenter[1] + 14, 10, 11, pineTints[1], true, false);
 
   group.add(grove.mesh(environment.trees));
+  return group;
+}
+
+/**
+ * Sheltered Kunming Lake summer lotus beds near Marble Boat & Zhichun cove
+ * reusing the engine's backlit lotus shader & animated wind sway.
+ */
+function createKunmingLotus(clock: { value: number }, leafMap: T.Texture, mobile: boolean) {
+  const group = new T.Group();
+  const mats = createLotusMaterials(clock, leafMap);
+  const beds = [
+    // Cove east of Marble Boat along the quiet western waters
+    { cx: -332, cz: -536, extent: 14, count: mobile ? 90 : 180, flowers: mobile ? 14 : 28, bankX: -316 },
+    // Sheltered north-west shallows beside Zhichun west islet
+    { cx: 416, cz: -412, extent: 13, count: mobile ? 85 : 165, flowers: mobile ? 14 : 26, bankX: 432 },
+  ];
+  for (const bed of beds) {
+    const { geo, shadow } = createLotusGeometry(bed);
+    const plants = new T.Mesh(geo, mats.plants);
+    plants.castShadow = true;
+    plants.receiveShadow = true;
+    const contact = new T.Mesh(shadow, mats.shadow);
+    contact.renderOrder = 2;
+    group.add(plants, contact);
+  }
   return group;
 }
 
@@ -189,20 +279,28 @@ type LandmarkSpec = {
 const phase1Models: LandmarkSpec[] = [
   { file: "foxiang-ge.glb", position: [axis.foxiangPlinth[0], axis.foxiangTerraceY, axis.foxiangPlinth[1]], rotationY: 0 },
   { file: "paiyun-dian.glb", position: [axis.paiyunHall[0], axis.paiyunY, axis.paiyunHall[1]], rotationY: 0 },
-  { file: "marble-boat.glb", position: [landmarks.marbleBoat[0], 0, landmarks.marbleBoat[1]], rotationY: -0.32 },
+  { file: "marble-boat.glb", position: [landmarks.marbleBoat[0], 0, landmarks.marbleBoat[1]], rotationY: Math.PI / 2 - 0.08 },
   { file: "zhichun-pavilion.glb", position: [zhichunCenter[0], shoreDeckY, zhichunCenter[1]], rotationY: 0 },
+  { file: "yunhui-arch.glb", position: [axis.yunhui[0], shoreDeckY, axis.yunhui[1]], rotationY: 0 },
+  { file: "paiyun-gate.glb", position: [axis.paiyunGate[0], 1.95, axis.paiyunGate[1]], rotationY: 0 },
+  { file: "zhihui-hai.glb", position: [axis.zhihuiHai[0], axis.zhihuiY, axis.zhihuiHai[1]], rotationY: 0 },
 ];
 
 export async function createCoreLandmarks(
   environment: Environment,
+  tex: ImperialTextures,
   heightAt: (x: number, z: number) => number,
   night: { value: number },
+  clock: { value: number },
+  lotusMap: T.Texture,
+  sprig: T.Texture | undefined,
   mobile: boolean,
   signal: AbortSignal,
 ) {
   const group = new T.Group();
-  group.add(createAxisMonuments());
-  group.add(createImperialTrees(environment, heightAt, mobile));
+  group.add(createImperialPlaques());
+  group.add(createImperialTrees(environment, heightAt, sprig, mobile));
+  group.add(createKunmingLotus(clock, lotusMap, mobile));
 
   const glowMaterials: T.MeshStandardMaterial[] = [];
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
@@ -211,20 +309,13 @@ export async function createCoreLandmarks(
   await Promise.all(
     phase1Models.map(async (spec) => {
       try {
-        const res = await fetch(assetUrl(`/summer-palace/models/${spec.file}`), { signal });
+        const res = await fetch(assetUrl(`/summer-palace/models/${spec.file}?v=2`), { signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const { scene } = await loader.parseAsync(await res.arrayBuffer(), "");
         signal.throwIfAborted();
         scene.position.set(...spec.position);
         scene.rotation.y = spec.rotationY;
-        scene.traverse((node) => {
-          if (!(node instanceof T.Mesh)) return;
-          node.castShadow = node.receiveShadow = true;
-          const mat = node.material;
-          if (mat instanceof T.MeshStandardMaterial && mat.name === "imperial_lantern") {
-            glowMaterials.push(mat);
-          }
-        });
+        enhanceImperialModel(scene, tex, glowMaterials);
         group.add(scene);
       } catch (error) {
         if (!signal.aborted) console.warn("颐和园地标模型加载失败", spec.file, error);
@@ -233,7 +324,7 @@ export async function createCoreLandmarks(
   );
 
   function updateNight() {
-    const k = 0.25 + night.value * 2.1;
+    const k = 0.28 + night.value * 2.25;
     for (const mat of glowMaterials) mat.emissiveIntensity = k;
   }
   updateNight();
