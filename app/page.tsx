@@ -1,5 +1,6 @@
-import { WestLakeTour } from "@/components/tours/west-lake";
+import { SceneGallery } from "@/components/scene-gallery";
+import { scenes } from "@/components/tours/destinations";
 
 export default function Home() {
-  return <WestLakeTour />;
+  return <SceneGallery items={scenes} />;
 }

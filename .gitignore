@@ -43,3 +43,6 @@ next-env.d.ts
 # Browser verification artifacts
 /.playwright-cli/
 /output/playwright/
+/dist/
+.vinext/
+.cloudflare/

@@ -1,130 +1,227 @@
 import type { Ref } from "react";
 import Link from "next/link";
-import { Brand, Icon } from "./icons";
+import { Icon } from "./icons";
+import type { SceneDestination } from "./tours/destinations";
 
 export const moods = [
-  { name: "清晨", icon: "dawn" },
-  { name: "晴昼", icon: "sun" },
-  { name: "黄昏", icon: "dusk" },
-  { name: "月夜", icon: "moon" },
-  { name: "烟雨", icon: "rain" },
+  { name: "清晨", short: "晨", icon: "dawn" },
+  { name: "晴昼", short: "昼", icon: "sun" },
+  { name: "黄昏", short: "暮", icon: "dusk" },
+  { name: "月夜", short: "夜", icon: "moon" },
+  { name: "烟雨", short: "雨", icon: "rain" },
 ] as const;
 
-export type Destination = { city: string; name: string; href: string };
 type ToolbarProps = {
-  name: string;
-  city: string;
-  other: Destination;
+  destination: SceneDestination;
+  destinations: readonly SceneDestination[];
+  sceneMenuOpen: boolean;
+  moodMenuOpen: boolean;
   sailing: boolean;
   audio: boolean;
   full: boolean;
   time: number;
-  timeOpen: boolean;
+  toggleSceneMenu: () => void;
+  closeMenus: () => void;
+  toggleMoodMenu: () => void;
   toggleBoat: () => void;
   toggleSound: () => void;
   toggleFull: () => void;
   hide: () => void;
-  toggleTime: () => void;
+  openHelp: () => void;
   selectTime: (index: number) => void;
 };
 
 export function TourToolbar({
-  name,
-  city,
-  other,
+  destination,
+  destinations,
+  sceneMenuOpen,
+  moodMenuOpen,
   sailing,
   audio,
   full,
   time,
-  timeOpen,
+  toggleSceneMenu,
+  closeMenus,
+  toggleMoodMenu,
   toggleBoat,
   toggleSound,
   toggleFull,
   hide,
-  toggleTime,
+  openHelp,
   selectTime,
 }: ToolbarProps) {
   return (
-    <header className="hud">
-      <div className="destination">
-        <Brand name={name} city={city} />
-        <Link
-          className="switch-lake glass"
-          href={other.href}
-          prefetch={false}
-          aria-label={`切换景区，前往${other.city}${other.name}`}
-        >
-          <Icon name="switch" size={17} />
-          {other.city} · {other.name}
+    <header className="hud tour-header">
+      <div className="tour-brand">
+        <Link className="hud-back" href="/" aria-label="返回全部景区图录" title="返回图录">
+          <Icon name="back" size={16} />
         </Link>
-      </div>
-      <nav aria-label="漫游设置">
-        <button className="glass launch" onClick={toggleBoat} aria-pressed={sailing}>
-          <Icon name={sailing ? "pin" : "boat"} size={19} />
-          {sailing ? "上岸" : "泛舟"}
-        </button>
-        <div className="time">
-          <button className="glass" aria-expanded={timeOpen} aria-label="切换时段与天气" onClick={toggleTime}>
-            <Icon name={moods[time].icon} />
-            {moods[time].name}
-            <Icon name="down" size={14} />
+        <span className="hud-divider" aria-hidden="true" />
+        <div className="scene-switch">
+          <button
+            type="button"
+            className="scene-trigger"
+            aria-expanded={sceneMenuOpen}
+            aria-label="切换漫游景区"
+            onClick={toggleSceneMenu}
+          >
+            <span className="scene-title">{destination.name}</span>
+            <span className="scene-city">{destination.city}</span>
+            <Icon name="down" size={13} />
           </button>
-          {timeOpen && (
+          {sceneMenuOpen && (
             <>
-              <div className="dismiss" onClick={toggleTime} />
-              <div className="time-menu glass">
+              <div className="popover-dismiss" onClick={closeMenus} />
+              <div className="scene-popover" role="menu" aria-label="选择景区">
+                <div className="popover-label">收录景区</div>
+                {destinations.map((item) => {
+                  const isCurrent = item.id === destination.id;
+                  return isCurrent ? (
+                    <div key={item.id} className="scene-option is-current" aria-current="page">
+                      <span className="opt-idx">{item.index}</span>
+                      <span className="opt-name">{item.name}</span>
+                      <span className="opt-city">{item.city}</span>
+                      <span className="opt-dot" aria-hidden="true" />
+                    </div>
+                  ) : (
+                    <Link
+                      key={item.id}
+                      href={item.href}
+                      prefetch={false}
+                      className="scene-option"
+                      onClick={closeMenus}
+                    >
+                      <span className="opt-idx">{item.index}</span>
+                      <span className="opt-name">{item.name}</span>
+                      <span className="opt-city">{item.city}</span>
+                      <Icon name="arrowRight" size={13} />
+                    </Link>
+                  );
+                })}
+                <div className="popover-sep" />
+                <Link href="/" className="scene-option is-home" onClick={closeMenus}>
+                  <Icon name="grid" size={13} />
+                  <span>返回图录首页</span>
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      <nav className="tour-controls" aria-label="漫游控制">
+        {/* Desktop direct mood bar — non-blocking, works while walking */}
+        <div className="mood-strip" role="group" aria-label="时段与天气 (快捷键 1-5)">
+          {moods.map(({ name }, i) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={i === time}
+              title={`${name} (${i + 1})`}
+              onClick={() => selectTime(i)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+
+        {/* Compact mobile mood selector */}
+        <div className="mood-compact">
+          <button
+            type="button"
+            className="ctrl-btn"
+            aria-expanded={moodMenuOpen}
+            aria-label="切换时段与天气"
+            onClick={toggleMoodMenu}
+          >
+            <Icon name={moods[time].icon} size={15} />
+            <span>{moods[time].name}</span>
+            <Icon name="down" size={12} />
+          </button>
+          {moodMenuOpen && (
+            <>
+              <div className="popover-dismiss" onClick={closeMenus} />
+              <div className="mood-popover" role="menu">
                 {moods.map(({ name, icon }, i) => (
-                  <button key={name} aria-pressed={i === time} onClick={() => selectTime(i)}>
-                    <Icon name={icon} size={18} />
-                    {name}
-                    {i === time && <Icon name="check" size={16} />}
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={i === time}
+                    onClick={() => selectTime(i)}
+                  >
+                    <Icon name={icon} size={15} />
+                    <span>{name}</span>
+                    <span className="opt-key">{i + 1}</span>
                   </button>
                 ))}
               </div>
             </>
           )}
         </div>
+
         <button
-          className="round glass"
-          aria-pressed={audio}
-          aria-label={audio ? "关闭环境音" : "开启环境音"}
-          onClick={toggleSound}
+          type="button"
+          className={`ctrl-btn mode-btn${sailing ? " is-active" : ""}`}
+          aria-pressed={sailing}
+          title={sailing ? "就近上岸 (B)" : "湖上泛舟 (B)"}
+          onClick={toggleBoat}
         >
-          <Icon name={audio ? "sound" : "mute"} />
+          <Icon name={sailing ? "pin" : "boat"} size={15} />
+          <span>{sailing ? "上岸" : "泛舟"}</span>
         </button>
-        <button className="round glass hide-action" aria-label="隐藏界面 (H)" onClick={hide}>
-          <Icon name="hide" />
-        </button>
-        <button className="round glass" aria-label={full ? "退出全屏" : "全屏漫游"} onClick={toggleFull}>
-          <Icon name={full ? "shrink" : "expand"} />
-        </button>
+
+        <div className="util-bar">
+          <button
+            type="button"
+            className={`util-btn${audio ? " is-active" : ""}`}
+            aria-pressed={audio}
+            aria-label={audio ? "关闭环境音" : "开启环境音"}
+            data-tip={audio ? "静音" : "环境音"}
+            onClick={toggleSound}
+          >
+            <Icon name={audio ? "sound" : "mute"} size={16} />
+          </button>
+          <button
+            type="button"
+            className="util-btn hide-desktop"
+            aria-label="纯净观景 (H)"
+            data-tip="隐藏界面 H"
+            onClick={hide}
+          >
+            <Icon name="hide" size={16} />
+          </button>
+          <button
+            type="button"
+            className="util-btn"
+            aria-label={full ? "退出全屏 (F)" : "全屏漫游 (F)"}
+            data-tip={full ? "退出全屏" : "全屏 F"}
+            onClick={toggleFull}
+          >
+            <Icon name={full ? "shrink" : "expand"} size={16} />
+          </button>
+          <button
+            type="button"
+            className="util-btn"
+            aria-label="操作指南 (?)"
+            data-tip="快捷键 ?"
+            onClick={openHelp}
+          >
+            <Icon name="help" size={16} />
+          </button>
+        </div>
       </nav>
     </header>
   );
 }
 
-function Compass({ dial }: { dial: Ref<SVGGElement> }) {
+function MinimalCompass({ dial }: { dial: Ref<SVGGElement> }) {
   return (
-    <svg className="compass" aria-hidden="true" viewBox="-50 -50 100 100">
-      <circle r="48" fill="#0a282934" stroke="#fffa" strokeWidth=".8" />
+    <svg className="mini-compass" aria-hidden="true" viewBox="-20 -20 40 40">
+      <circle r="17" fill="none" stroke="currentColor" strokeOpacity="0.24" strokeWidth="0.9" />
       <g ref={dial}>
-        {Array.from({ length: 60 }, (_, i) => (
-          <path
-            key={i}
-            transform={`rotate(${i * 6})`}
-            stroke="#fff"
-            strokeWidth={i % 5 === 0 ? 1.5 : 0.75}
-            opacity={i % 5 === 0 ? 1 : 0.66}
-            d={i % 5 === 0 ? "M0-44v6" : "M0-44v3"}
-          />
-        ))}
-        <text y="-25" textAnchor="middle" fontSize="12" fill="white">
-          N
-        </text>
-        <path fill="#f49363" d="M0-21 6 1H-6z" />
-        <path fill="#fff" d="M0 21 6 1H-6z" />
-        <path fill="#0003" d="M0 21 6 1 0-21z" />
-        <circle r="2.3" fill="#fff" />
+        <line x1="0" y1="-15" x2="0" y2="-11" stroke="#c96b4b" strokeWidth="1.5" />
+        <path d="M0-9 2.4 0H-2.4Z" fill="#c96b4b" />
+        <path d="M0 9 2.4 0H-2.4Z" fill="currentColor" fillOpacity="0.45" />
       </g>
     </svg>
   );
@@ -132,47 +229,67 @@ function Compass({ dial }: { dial: Ref<SVGGElement> }) {
 
 type NavigationProps = {
   dial: Ref<SVGGElement>;
+  heading: Ref<HTMLSpanElement>;
   point: string;
   sailing: boolean;
   hint: boolean;
   openMap: () => void;
-  openHelp: () => void;
+  stepWaypoint: (delta: -1 | 1) => void;
 };
 
-export function TourNavigation({ dial, point, sailing, hint, openMap, openHelp }: NavigationProps) {
+export function TourNavigation({
+  dial,
+  heading,
+  point,
+  sailing,
+  hint,
+  openMap,
+  stepWaypoint,
+}: NavigationProps) {
   return (
-    <footer className="hud">
-      <button className="location" aria-label="打开游览地图" onClick={openMap}>
-        <Compass dial={dial} />
-        <span>
-          <strong>{sailing ? "湖上泛舟" : point}</strong>
-          <small>
-            <Icon name="map" size={16} />
-            全湖地图
+    <footer className="hud tour-footer">
+      <div className="wayfinder">
+        <button type="button" className="spot-trigger" aria-label="打开导览地图 (M)" onClick={openMap}>
+          <MinimalCompass dial={dial} />
+          <span className="spot-meta">
+            <strong className="spot-name">{sailing ? "湖上泛舟" : point}</strong>
+            <span className="spot-sub">
+              <span ref={heading} className="bearing-readout">
+                北 000°
+              </span>
+              <span className="dot-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="map-cue">
+                <Icon name="map" size={12} />
+                导览图
+              </span>
+            </span>
+          </span>
+        </button>
+        <div className="spot-stepper" aria-label="切换观景点">
+          <button
+            type="button"
+            aria-label="上一观景点 ([)"
+            title="上一景点 ["
+            onClick={() => stepWaypoint(-1)}
+          >
+            <Icon name="left" size={14} />
+          </button>
+          <button
+            type="button"
+            aria-label="下一观景点 (])"
+            title="下一景点 ]"
+            onClick={() => stepWaypoint(1)}
+          >
             <Icon name="right" size={14} />
-          </small>
-        </span>
-      </button>
-      {(hint || sailing) && (
-        <div className="hints">
-          <span>
-            <kbd>W</kbd>
-            <kbd>A</kbd>
-            <kbd>S</kbd>
-            <kbd>D</kbd> {sailing ? "划船" : "移动"}
-          </span>
-          <span>
-            <Icon name="mouse" size={20} />
-            {sailing ? "拖动转向" : "拖动环视"}
-          </span>
-          <span>
-            <kbd>Shift</kbd> 加速
-          </span>
+          </button>
         </div>
-      )}
-      <button className="glass round help" aria-label="操作指南" onClick={openHelp}>
-        <Icon name="help" size={22} />
-      </button>
+      </div>
+
+      <p className={`whisper-hint${hint ? "" : " is-hidden"}`} aria-hidden={!hint}>
+        WASD 漫步 · 拖动环视 · 滚轮缩放 · 1–5 换天色 · [ ] 切景点 · M 导览图
+      </p>
     </footer>
   );
 }

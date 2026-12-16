@@ -1,6 +1,6 @@
 import type { PointerEvent } from "react";
 
-const radius = 30;
+const radius = 32;
 
 export function Joystick({ move }: { move: (x: number, y: number) => void }) {
   function steer(event: PointerEvent<HTMLDivElement>) {
@@ -28,6 +28,7 @@ export function Joystick({ move }: { move: (x: number, y: number) => void }) {
         move(0, 0);
       }}
     >
+      <span className="pad-cross" aria-hidden="true" />
       <i />
     </div>
   );

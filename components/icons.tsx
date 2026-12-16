@@ -1,28 +1,34 @@
 const paths = {
-  boat: "M2 14h20l-3.2 4H5.2z M6 14v-3a6 6 0 0 1 12 0v3 M9 14v-3a10 10 0 0 1 2-6 M2 21q2.5-2 5 0t5 0q2.5-2 5 0t5 0",
-  sound: "M3 9h4l5-4v14l-5-4H3z M16 8a6 6 0 010 8m3-11a10 10 0 010 14",
-  mute: "M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5l-5 5",
+  boat: "M2.5 14.5h19l-3 4h-13z M6.5 14.5v-2.8a5.5 5.5 0 0 1 11 0v2.8 M9.5 14.5v-2.8a9 9 0 0 1 2-5.7 M3 20.8q2.2-1.4 4.5 0t4.5 0q2.2-1.4 4.5 0t4.5 0",
+  sound: "M4 9.5h3.5L12 5.5v13l-4.5-4H4z M15.5 8.8a5 5 0 0 1 0 6.4 M18.2 6.2a8.5 8.5 0 0 1 0 11.6",
+  mute: "M4 9.5h3.5L12 5.5v13l-4.5-4H4z M16 9.5l5 5m0-5-5 5",
   expand: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
   shrink: "M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5",
-  rain: "M6 14a4 4 0 1 1 .7-7.94A6 6 0 0 1 18 8a3.1 3.1 0 0 1 .1 6H6ZM8.5 17l-1.7 3m6.1-3-2.3 4.7m6.7-4.7-1.7 3",
-  moon: "M20.5 14.5A9 9 0 0 1 9.5 3.4a9 9 0 1 0 11 11.1ZM17 3v5m-2.5-2.5h5M21 9v2m-1-1h2",
-  dawn: "M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 4v3M4 8l2 2m14-2-2 2",
-  sun: "M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
-  dusk: "M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 2v6m-3-3 3 3 3-3",
-  switch: "M3 8h17l-4-4m5 12H4l4 4",
-  down: "m6 9 6 6 6-6",
-  right: "m9 6 6 6-6 6",
-  map: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15",
-  help: "M2.3 12a9.7 9.7 0 1 0 19.4 0 9.7 9.7 0 1 0-19.4 0 M9 9a3 3 0 1 1 4.5 2.6c-1.2.7-1.5 1.1-1.5 2.4m0 2.7v.3",
-  close: "M5 5l14 14M19 5 5 19",
-  check: "m4 12 5 5 11-11",
-  mouse: "M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0z M12 6v4",
-  hide: "M3 3l18 18M9.4 5.3A12 12 0 0 1 12 5c6 0 10 7 10 7a22 22 0 0 1-3.3 4.1M6 6.6A23 23 0 0 0 2 12s4 7 10 7c1.7 0 3.2-.5 4.5-1.2M9 9a4 4 0 0 0 6 6",
-  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12 M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
-  pin: "M12 22s7.5-7.3 7.5-12.5a7.5 7.5 0 1 0-15 0C4.5 14.7 12 22 12 22M9.5 9.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
+  rain: "M6.5 14.5a3.8 3.8 0 1 1 .8-7.5A5.6 5.6 0 0 1 17.8 8.5a3 3 0 0 1 .2 6H6.5ZM9 17.5l-1.4 2.8m5.4-2.8-1.8 3.6m5.8-3.6-1.4 2.8",
+  moon: "M19.8 14.4A8.4 8.4 0 0 1 9.6 4.2a8.4 8.4 0 1 0 10.2 10.2Z",
+  dawn: "M3 16.5h18M7 20h10M7 16.5a5 5 0 0 1 10 0M12 5v2.5M5.2 9.2l1.8 1.8m11.8-1.8-1.8 1.8",
+  sun: "M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  dusk: "M3 16.5h18M7 20h10M7 16.5a5 5 0 0 1 10 0M12 4v4.5m-2.5-2 2.5 2.5 2.5-2.5",
+  down: "m6.5 9.5 5.5 5.5 5.5-5.5",
+  left: "m14.5 6.5-5.5 5.5 5.5 5.5",
+  right: "m9.5 6.5 5.5 5.5-5.5 5.5",
+  back: "M19 12H5m6-6-6 6 6 6",
+  arrowRight: "M5 12h14m-6-6 6 6-6 6",
+  map: "m3.5 6.5 5.5-2.5 6 2.5 5.5-2.5v13.5l-5.5 2.5-6-2.5-5.5 2.5zM9 4v13.5M15 6.5V20",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.6 9.4a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3.9-1.3 1.9m0 2.8v.2",
+  close: "M6 6l12 12M18 6 6 18",
+  hide: "M3.5 3.5l17 17M10 5.6A11 11 0 0 1 12 5.4c5.5 0 9.3 6.6 9.3 6.6a19 19 0 0 1-3 3.7M6.3 6.8A21 21 0 0 0 2.7 12s3.8 6.6 9.3 6.6c1.5 0 2.9-.4 4.1-1M9.5 9.5a3.5 3.5 0 0 0 5 5",
+  eye: "M2.7 12S6.5 5.4 12 5.4 21.3 12 21.3 12 17.5 18.6 12 18.6 2.7 12 2.7 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
+  pin: "M12 21s6.5-6.4 6.5-11a6.5 6.5 0 1 0-13 0c0 4.6 6.5 11 6.5 11ZM12 7.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  locate: "M12 3v3m0 12v3M3 12h3m12 0h3M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z",
+  grid: "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z",
 };
 
-export function Icon({ name, size = 21 }: { name: keyof typeof paths; size?: number }) {
+export type IconName = keyof typeof paths;
+
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return (
     <svg
       aria-hidden="true"
@@ -31,34 +37,11 @@ export function Icon({ name, size = 21 }: { name: keyof typeof paths; size?: num
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.65"
+      strokeWidth="1.4"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
       <path d={paths[name]} />
     </svg>
-  );
-}
-
-export function Brand({ name, city }: { name: string; city: string }) {
-  return (
-    <div className="brand">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 64 50"
-        width="57"
-        height="46"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.55"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="41" cy="12" r="6" fill="currentColor" stroke="none" />
-        <path d="M2 34Q9 32 18 19L25 9Q36 28 45 31M9 34q10-2 16-16l6 7m4 2 4-4 9 9m-6-6 6-8q6 12 14 16M3 35h58M10 40h16m5 0h21m-36 5h26" />
-      </svg>
-      <h1>{name}漫游</h1>
-      <span>{city}</span>
-    </div>
   );
 }

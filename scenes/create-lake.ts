@@ -96,6 +96,7 @@ export function createLake<Id extends string>(lake: Lake<Id>) {
         update(dt, elapsed) {
           const prevX = pose.x,
             prevZ = pose.z;
+          input.step(dt);
           motion.step(pose, input, sailing, dt);
           const { x, z, yaw } = pose;
           view.update(pose, sailing, elapsed, Math.hypot(x - prevX, z - prevZ), motion.speed);

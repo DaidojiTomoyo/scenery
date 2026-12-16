@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "西湖漫游 · 杭州",
-  description: "在西湖的三维风景中自由行走，穿过柳荫、石桥与荷塘，远望雷峰塔。",
+  title: {
+    default: "景录 · 三维山水漫游",
+    template: "%s · 景录",
+  },
+  description: "可步行、泛舟的实景三维山水图录，收录杭州西湖、宁波东钱湖等江南湖山胜境。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

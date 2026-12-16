@@ -18,6 +18,75 @@ const codes = new Set([
 
 export type Look = { yaw: number; pitch: number };
 
+const pitchLimit = 1.36;
+const minZoom = 0.85;
+const maxZoom = 2.75;
+
+export function createLookDamper(initialZoom = 1) {
+  let pendingYaw = 0;
+  let pendingPitch = 0;
+  let targetZoom = MathUtils.clamp(initialZoom, minZoom, maxZoom);
+  return {
+    nudge(dYaw: number, dPitch: number) {
+      pendingYaw += dYaw;
+      pendingPitch += dPitch;
+    },
+    zoomBy(factor: number) {
+      targetZoom = MathUtils.clamp(targetZoom * factor, minZoom, maxZoom);
+    },
+    resetZoom(zoom = 1) {
+      targetZoom = MathUtils.clamp(zoom, minZoom, maxZoom);
+    },
+    clear(zoom = 1) {
+      pendingYaw = 0;
+      pendingPitch = 0;
+      targetZoom = MathUtils.clamp(zoom, minZoom, maxZoom);
+    },
+    get targetZoom() {
+      return targetZoom;
+    },
+    settling(currentZoom: number) {
+      return (
+        Math.abs(pendingYaw) > 1e-4 ||
+        Math.abs(pendingPitch) > 1e-4 ||
+        Math.abs(targetZoom - currentZoom) > 1e-4
+      );
+    },
+    step(look: Look, camera: { zoom: number; updateProjectionMatrix: () => void }, dt: number) {
+      if (dt <= 0) return false;
+      let changed = false;
+      if (pendingYaw !== 0 || pendingPitch !== 0) {
+        const clampedTarget = MathUtils.clamp(look.pitch + pendingPitch, -pitchLimit, pitchLimit);
+        pendingPitch = clampedTarget - look.pitch;
+        const alpha = 1 - Math.exp(-16 * dt);
+        const dy = pendingYaw * alpha;
+        const dp = pendingPitch * alpha;
+        look.yaw += dy;
+        look.pitch = MathUtils.clamp(look.pitch + dp, -pitchLimit, pitchLimit);
+        pendingYaw -= dy;
+        pendingPitch -= dp;
+        if (Math.abs(pendingYaw) < 1e-5) {
+          look.yaw += pendingYaw;
+          pendingYaw = 0;
+        }
+        if (Math.abs(pendingPitch) < 1e-5) {
+          look.pitch = MathUtils.clamp(look.pitch + pendingPitch, -pitchLimit, pitchLimit);
+          pendingPitch = 0;
+        }
+        changed = true;
+      }
+      const zoomDiff = targetZoom - camera.zoom;
+      if (Math.abs(zoomDiff) > 1e-4) {
+        camera.zoom += zoomDiff * (1 - Math.exp(-13 * dt));
+        if (Math.abs(targetZoom - camera.zoom) <= 1e-4) camera.zoom = targetZoom;
+        camera.updateProjectionMatrix();
+        changed = true;
+      }
+      return changed;
+    },
+  };
+}
+
 export function bindInput(
   canvas: HTMLCanvasElement,
   camera: PerspectiveCamera,
@@ -28,6 +97,7 @@ export function bindInput(
 ) {
   const options = { signal };
   const keys = new Set<string>();
+  const damper = createLookDamper(camera.zoom);
   let blocked = true,
     dragging = false;
   let lastX = 0,
@@ -39,6 +109,7 @@ export function bindInput(
     keys.clear();
     padX = padY = 0;
     dragging = false;
+    damper.clear(camera.zoom);
     onStop();
   }
   const down = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
@@ -70,12 +141,11 @@ export function bindInput(
     "pointermove",
     (e) => {
       if (!dragging || !canvas.hasPointerCapture(e.pointerId)) return;
-      const speed = (e.pointerType === "touch" ? 0.0055 : 0.0035) / camera.zoom;
-      look.yaw -= (e.clientX - lastX) * speed;
-      look.pitch = MathUtils.clamp(look.pitch - (e.clientY - lastY) * speed, -1.36, 1.36);
+      const speed = (e.pointerType === "touch" ? 0.0055 : 0.0036) / camera.zoom;
+      damper.nudge(-(e.clientX - lastX) * speed, -(e.clientY - lastY) * speed);
       lastX = e.clientX;
       lastY = e.clientY;
-      activeUntil = performance.now() + 180;
+      activeUntil = performance.now() + 220;
       onMove();
     },
     options,
@@ -92,14 +162,25 @@ export function bindInput(
     (e) => {
       if (blocked || e.ctrlKey) return;
       e.preventDefault();
-      camera.zoom = MathUtils.clamp(camera.zoom * Math.exp(-e.deltaY * 0.001), 0.85, 2.75);
-      camera.updateProjectionMatrix();
-      activeUntil = performance.now() + 180;
+      damper.zoomBy(Math.exp(-e.deltaY * 0.0011));
+      activeUntil = performance.now() + 260;
     },
     { ...options, passive: false },
   );
+  canvas.addEventListener(
+    "dblclick",
+    () => {
+      if (blocked || Math.abs(camera.zoom - 1) < 0.02) return;
+      damper.resetZoom(1);
+      activeUntil = performance.now() + 260;
+    },
+    options,
+  );
   return {
     reset,
+    step(dt: number) {
+      damper.step(look, camera, dt);
+    },
     setBlocked(value: boolean) {
       blocked = value;
       reset();
@@ -108,7 +189,7 @@ export function bindInput(
       return blocked;
     },
     active(now: number) {
-      return keys.size > 0 || padX !== 0 || padY !== 0 || now < activeUntil;
+      return keys.size > 0 || padX !== 0 || padY !== 0 || now < activeUntil || damper.settling(camera.zoom);
     },
     joystick(x: number, y: number) {
       if (!blocked) {
