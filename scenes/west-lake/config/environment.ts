@@ -1,10 +1,11 @@
 import type { AtmosphereSettings } from "@/engine/environment/atmosphere";
+import { assetUrl } from "@/shared/assets";
 import { stele, westHall } from "../pinghu/court";
 import { quX, quZ } from "../quyuan/layout";
 import { startZ } from "./geography";
 
 export const environmentSettings: AtmosphereSettings = {
-  textureRoot: "/lake",
+  textureRoot: assetUrl("/lake"),
   waterCenterX: 620,
   cover: {
     dryDecks: [

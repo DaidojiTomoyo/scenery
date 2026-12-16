@@ -18,6 +18,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      ASSETS_BUCKET: bindings.r2({ name: "scenery-assets" }),
     },
   }),
 });

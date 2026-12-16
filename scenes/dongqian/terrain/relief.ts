@@ -1,4 +1,5 @@
 import * as T from "three";
+import { assetUrl } from "@/shared/assets";
 import { grid, readGrid } from "./grid";
 
 const { width, depth, dx, dz } = grid;
@@ -7,7 +8,7 @@ const midX = (width - 1) / 2,
 
 export async function loadGrid(signal: AbortSignal) {
   try {
-    const response = await fetch("/dongqian/terrain.bin", { signal });
+    const response = await fetch(assetUrl("/dongqian/terrain.bin"), { signal });
     if (!response.ok) throw Error(String(response.status));
     return readGrid(await response.arrayBuffer());
   } catch (error) {

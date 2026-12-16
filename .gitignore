@@ -46,3 +46,8 @@ next-env.d.ts
 /dist/
 .vinext/
 .cloudflare/
+
+# Summer Palace large binary assets (hosted in Cloudflare R2 bucket scenery-assets)
+/public/summer-palace/terrain.bin
+/public/summer-palace/models/
+/public/summer-palace/textures/

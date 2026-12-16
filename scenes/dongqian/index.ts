@@ -1,4 +1,5 @@
 import { createShelter } from "./terrain/shelter";
+import { assetUrl } from "@/shared/assets";
 import { daylight } from "./config/daylight";
 import { walkSpeed } from "./config/layout";
 import { createLake } from "../create-lake";
@@ -19,7 +20,7 @@ export const startLake = createLake<WaypointId>({
   surfaceHeight,
   buildWorld,
   environmentSettings: {
-    textureRoot: "/lake",
+    textureRoot: assetUrl("/lake"),
     createShelter,
     daylight,
     waterSize: 8600,

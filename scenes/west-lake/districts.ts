@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Environment } from "@/engine/environment/atmosphere";
+import { assetUrl } from "@/shared/assets";
 import { illuminate } from "./lighting";
 import { terrace, inscribe } from "./pinghu/terrace";
 import { gate, stele, library, deckY } from "./pinghu/court";
@@ -112,7 +113,7 @@ export function districts({
     try {
       const [{ GLTFLoader }, response] = await Promise.all([
         import("three/addons/loaders/GLTFLoader.js"),
-        fetch("/lake/" + site.file + ".glb", { signal }),
+        fetch(assetUrl("/lake/" + site.file + ".glb"), { signal }),
       ]);
       if (!response.ok) throw Error(String(response.status));
       const data = await response.arrayBuffer();
@@ -153,7 +154,7 @@ export function districts({
     try {
       const { lotusGarden } = await import("./quyuan/garden");
       signal.throwIfAborted();
-      const sprig = await new T.TextureLoader().loadAsync("/lake/sprig.webp").catch(() => undefined);
+      const sprig = await new T.TextureLoader().loadAsync(assetUrl("/lake/sprig.webp")).catch(() => undefined);
       if (signal.aborted) {
         sprig?.dispose();
         return;

@@ -1,12 +1,13 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { assetUrl } from "@/shared/assets";
 
 export { createTemple } from "./temple";
 export { createWaterPavilion } from "./water-pavilion";
 
 // Place at lake level. The figure faces +Z, with the stone plinth crossing the waterline.
 export async function createGuanyin(night: { value: number }, signal: AbortSignal) {
-  const response = await fetch("/dongqian/xiayu-guanyin.glb", { signal });
+  const response = await fetch(assetUrl("/dongqian/xiayu-guanyin.glb"), { signal });
   if (!response.ok) throw new Error(`观音模型加载失败 (${response.status})`);
   const { scene } = await new GLTFLoader().parseAsync(await response.arrayBuffer(), "");
   signal.throwIfAborted();

@@ -3,8 +3,9 @@ import test from "node:test";
 import { createLookDamper } from "@/engine/controls/input";
 import { adaptiveResolution } from "@/engine/performance/resolution";
 import { createMotion } from "@/engine/physics/motion";
-import { advance, canWalk } from "@/scenes/west-lake/walk";
 import { brokenBridge, suBridges } from "@/scenes/west-lake/config/geography";
+import { advance, canWalk } from "@/scenes/west-lake/walk";
+import { assetUrl } from "@/shared/assets";
 
 test("移动速度与朝向一致，斜走不加速，停止输入后可清除惯性", () => {
   const pose = { x: 0, z: 0, yaw: Math.PI / 2, pitch: 0 };
@@ -88,4 +89,14 @@ test("视角拖拽与滚轮缩放平滑收敛，俯仰受限且重置立即清�
   assert.ok(look.pitch < 1.36);
   damper.clear(1);
   assert.equal(damper.settling(1), false);
+});
+
+test("静态资产地址默认回退本地路径，配置 R2 域名时规范拼接", () => {
+  assert.equal(assetUrl("/lake/santan.glb", ""), "/lake/santan.glb");
+  assert.equal(assetUrl("dongqian/terrain.bin", ""), "/dongqian/terrain.bin");
+  assert.equal(
+    assetUrl("/summer-palace/foxian-ge.glb", "https://assets.example.com/"),
+    "https://assets.example.com/summer-palace/foxian-ge.glb",
+  );
+  assert.equal(assetUrl("lake", " https://assets.example.com/// "), "https://assets.example.com/lake");
 });

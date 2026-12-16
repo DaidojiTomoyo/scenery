@@ -1,4 +1,5 @@
 import * as T from "three";
+import { assetUrl } from "@/shared/assets";
 import { coast, inside, leifeng } from "../config/geography";
 import { foot, stairHeight, summitY, topDistance } from "../baoshi/ridge";
 
@@ -11,7 +12,7 @@ const size = 353,
 const { smoothstep, lerp } = T.MathUtils;
 export async function loadRelief(signal: AbortSignal) {
   try {
-    const reply = await fetch("/lake/terrain.bin", { signal });
+    const reply = await fetch(assetUrl("/lake/terrain.bin"), { signal });
     if (!reply.ok) throw Error(String(reply.status));
     const data = new Uint8Array(await reply.arrayBuffer());
     if (data.length !== size * size) throw Error("Unexpected grid size");

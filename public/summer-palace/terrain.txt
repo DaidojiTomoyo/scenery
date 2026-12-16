@@ -1,0 +1,20 @@
+北京 · 颐和园地理数据说明与署名
+
+1. 高程数据（terrain.bin，托管于 Cloudflare R2）
+- 来源：Copernicus GLO-30 Digital Surface Model (N39 E116 与 N40 E116 图幅)
+- 链接：https://registry.opendata.aws/copernicus-dem/
+- 署名：© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+- 网格规格：513 × 513 原始 1 角秒格网（约 12.15 × 15.82 公里），原点东经 116.268056°、北纬 39.991944°，单位为相对昆明湖基准面（海拔约 48.0 米）的有符号分米（Int16 LE）。
+- 实测特征：万寿山高出水面约 62.7 米，玉泉山高出水面约 11.6 米，远景西山最高约 354.7 米。
+
+2. 湖岸线、岛屿、建筑与步道（paths.json）
+- 来源：OpenStreetMap (© OpenStreetMap contributors)
+- 许可：Open Database License (ODbL 1.0) https://opendatacommons.org/licenses/odbl/1-0/
+- 包含：昆明湖、藻鉴堂湖、团城湖、后湖、苏州街河道、谐趣园荷池、长廊、佛香阁/排云殿中轴、石舫、知春亭、十七孔桥、南湖岛与西堤六桥投影坐标。
+
+3. 重新生成方法
+在项目根目录运行：
+  node scripts/summer-palace/fetch-data.mjs
+
+4. 使用声明
+本数据仅用于虚拟漫游展示，包含局部岸线简化与建筑外观估算，不可用于实地导航或测绘。

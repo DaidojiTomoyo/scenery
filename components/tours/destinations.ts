@@ -43,4 +43,19 @@ export const dongqian: SceneDestination = {
   highlights: ["小普陀", "月波书楼", "日月坡", "韩岭美术馆"],
 };
 
-export const scenes: readonly SceneDestination[] = [westLake, dongqian];
+export const summerPalace: SceneDestination = {
+  id: "summer-palace",
+  index: "03",
+  name: "颐和园",
+  city: "北京",
+  region: "北京",
+  href: "/summer-palace",
+  coordinates: "39°59′N · 116°16′E",
+  cover: "/covers/summer-palace.webp",
+  coverAlt: "知春亭临湖远望万寿山佛香阁与长廊",
+  summary: "万寿山佛香阁、七百米彩画长廊、清晏石舫与玉泉山借景塔影。",
+  metrics: ["8 处核心观景点", "长廊与万寿山登顶中轴", "步行 · 泛舟"],
+  highlights: ["知春亭", "佛香阁", "长廊画境", "清晏舫"],
+};
+
+export const scenes: readonly SceneDestination[] = [westLake, dongqian, summerPalace];

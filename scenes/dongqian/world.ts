@@ -2,6 +2,7 @@ import * as T from "three";
 import type { Runtime } from "@/engine/core/runtime";
 import type { atmosphere } from "@/engine/environment/atmosphere";
 import { willowTime } from "@/models/vegetation/willow";
+import { assetUrl } from "@/shared/assets";
 import { waypoints, type WaypointId } from "./config/waypoints";
 import { slope, village } from "./config/layout";
 import { causeway } from "./causeway";
@@ -24,7 +25,7 @@ export async function buildWorld(
   const [terrain, statue, sprig] = await Promise.all([
     createTerrain(weather.hills, signal),
     createGuanyin(weather.night, signal),
-    new T.TextureLoader().loadAsync("/lake/sprig.webp").catch(() => undefined),
+    new T.TextureLoader().loadAsync(assetUrl("/lake/sprig.webp")).catch(() => undefined),
   ]);
   signal.throwIfAborted();
   if (sprig) sprig.colorSpace = T.SRGBColorSpace;

@@ -1,6 +1,6 @@
 # 景录 · 三维山水漫游
 
-使用 Next.js、React 和 Three.js 构建的多景区可步行、泛舟三维山水图录。首页 `/` 为多场景画廊入口，收录杭州西湖（`/west-lake`）与宁波东钱湖（`/dongqian`），未来可在 [destinations.ts](components/tours/destinations.ts) 中直接扩展新景区。场景内支持左上方景区下拉切换与返回图录、平滑阻尼视角、键鼠与触控摇杆、五种时段天气一键直切、环境音以及可缩放拖拽的侧滑导览地图。
+使用 Next.js、React 和 Three.js 构建的多景区可步行、泛舟三维山水图录，支持通过 `vinext` 部署到 Cloudflare Workers，并将大体积三维资产托管在 Cloudflare R2（存储桶 `scenery-assets`）。首页 `/` 为多场景画廊入口，收录杭州西湖（`/west-lake`）、宁波东钱湖（`/dongqian`）与北京颐和园（`/summer-palace`），未来可在 [destinations.ts](components/tours/destinations.ts) 中直接扩展新景区。场景内支持左上方景区下拉切换与返回图录、平滑阻尼视角、键鼠与触控摇杆、五种时段天气一键直切、环境音以及可缩放拖拽的侧滑导览地图。
 
 ## 本地运行
 
@@ -12,6 +12,35 @@ pnpm dev
 ```
 
 打开终端显示的本地地址。用 `pnpm test` 运行移动、路线和性能策略的回归测试。用 `pnpm lint`、`pnpm exec tsc --noEmit` 和 `pnpm build` 检查依赖边界、类型和生产构建。
+
+### Cloudflare Workers 与 R2 资产同步
+
+项目已接入 `vinext`（[vite.config.ts](vite.config.ts)、[cloudflare.config.ts](cloudflare.config.ts)），在 Worker 中直接绑定 R2 存储桶 `scenery-assets`（绑定名 `ASSETS_BUCKET`），通过 [app/r2/[...key]/route.ts](app/r2/[...key]/route.ts) 分发 `/r2/*` 资产，并在缺失时自动回退到静态 `env.ASSETS`。
+
+大体积二进制文件（如颐和园 `terrain.bin` 与 `models/*.glb`）不提交至 Git，通过以下脚本生成并同步到 R2：
+
+```sh
+# 生成颐和园地形/矢量与 GLB 建筑模型
+node scripts/summer-palace/fetch-data.mjs
+pnpm exec tsx scripts/summer-palace/build-models.ts
+
+# 同步到本地 workerd 模拟 R2（配合 pnpm run build:vinext && pnpm run start:vinext 预览）
+pnpm run r2:sync -- --prefix summer-palace --local
+
+# 首次登录 Cloudflare 后同步到线上 R2 存储桶 scenery-assets
+pnpm exec cf auth login
+pnpm run r2:sync -- --prefix summer-palace
+```
+
+## 北京颐和园
+
+目前已完成全园规划的第一期核心中轴与北岸长廊区，覆盖知春亭岛、东堤望山、728 米长廊（含留佳、寄澜、秋水、清遥四座八角亭与雨天遮蔽）、云辉玉宇牌坊、排云门、排云殿、佛香阁八面三层四重檐阁楼、山顶智慧海，以及西北角清晏舫（石舫）。西望可见真实西山余脉与玉泉山玉峰塔借景。按 `M` 打开导览图可直达 8 个视点，也支持链接直达，例如 `/summer-palace?place=云辉玉宇&time=黄昏` 或 `/summer-palace?place=佛香阁&time=清晨`。
+
+### 数据与模型
+
+- 地形取自 [Copernicus GLO-30](https://registry.opendata.aws/copernicus-dem/) 的 N39 E116 与 N40 E116 图幅，保留 1 角秒原始格网（513 × 513，以昆明湖面 48 米海拔为基准），完整还原万寿山（+62.7 米）、玉泉山（+100.9 米）与西山山脊（+354.7 米）。原始数据署名与生成方式见 [terrain.txt](public/summer-palace/terrain.txt)。
+- 湖岸、岛屿、长廊与全园 21 处地标矢量提取自 © OpenStreetMap contributors（ODbL），坐标原点位于东经 116°16′05″、北纬 39°59′31″，输出在 [paths.json](public/summer-palace/paths.json)。
+- 佛香阁、排云殿、清晏舫、知春亭与玉峰塔使用 [build-models.ts](scripts/summer-palace/build-models.ts) 离线生成标准二进制 `.glb` 模型并存放于 R2；松柏林带、垂柳、长廊苏式彩画与花岗岩铺装由场景运行时实例化装配。日照采用 NOAA 北京经纬度太阳位置算法计算清晨至黄昏光线。
 
 ## 宁波东钱湖
 
@@ -132,16 +161,18 @@ python3 scripts/terrain.py /tmp/lake-height-block.bin
 
 ## 代码结构
 
-[画廊首页](app/page.tsx)展示 [destinations.ts](components/tours/destinations.ts) 中注册的全部景区，[西湖入口](app/west-lake/page.tsx) 和 [东钱湖入口](app/dongqian/page.tsx) 分别使用[景区配置](components/tours/)按需加载各自的场景模块，共用[漫游界面](components/tour.tsx)与[控制逻辑](scenes/create-lake.ts)。场景把景区数据交给通用引擎和模型。引擎、模型和共享工具不直接引用页面或景区，`pnpm lint` 会检查这些依赖。
+[画廊首页](app/page.tsx)展示 [destinations.ts](components/tours/destinations.ts) 中注册的全部景区，[西湖入口](app/west-lake/page.tsx)、[东钱湖入口](app/dongqian/page.tsx) 和 [颐和园入口](app/summer-palace/page.tsx) 分别使用[景区配置](components/tours/)按需加载各自的场景模块，共用[漫游界面](components/tour.tsx)与[控制逻辑](scenes/create-lake.ts)。静态与 R2 二进制资产路径统一由 [shared/assets.ts](shared/assets.ts) 解析，经 [app/r2/[...key]/route.ts](app/r2/[...key]/route.ts) 提供缓存与 Range 响应。场景把景区数据交给通用引擎和模型。引擎、模型和共享工具不直接引用页面或景区，`pnpm lint` 会检查这些依赖。
 
 | 要修改的内容 | 从这里开始 |
 | --- | --- |
 | 地图、工具栏、弹窗、触屏摇杆 | [components](components/) |
+| R2 代理路由、Workers 配置与同步脚本 | [route.ts](app/r2/[...key]/route.ts)、[cloudflare.config.ts](cloudflare.config.ts)、[r2-sync.mjs](scripts/r2-sync.mjs) |
 | 渲染循环、暂停、窗口尺寸、资源释放 | [engine/core/runtime.ts](engine/core/runtime.ts) |
 | 键鼠与触控、移动惯性、第一人称视角 | [controls](engine/controls/)、[physics](engine/physics/)、[camera](engine/camera/) |
 | 天空、湖面、雨、环境音、自适应分辨率 | [environment](engine/environment/)、[audio](engine/audio/)、[performance](engine/performance/) |
 | 亭塔、桥、船、船工、植物、材质 | [models](models/) |
-| 可重复的随机序列和实例合批 | [shared](shared/) |
+| 资源路径解析、可重复随机序列和实例合批 | [shared](shared/) |
+| 颐和园场景、地形、长廊与核心地标 | [world.ts](scenes/summer-palace/world.ts)、[config](scenes/summer-palace/config/)、[terrain](scenes/summer-palace/terrain/)、[core](scenes/summer-palace/core/)、[scripts](scripts/summer-palace/) |
 | 东钱湖场景、观景点与通行规则 | [world.ts](scenes/dongqian/world.ts)、[config](scenes/dongqian/config/)、[walk.ts](scenes/dongqian/walk.ts) |
 | 东钱湖山体、陶公堤、霞屿、韩岭与帆船码头 | [terrain](scenes/dongqian/terrain/)、[causeway](scenes/dongqian/causeway/)、[xiayu](scenes/dongqian/xiayu/)、[hanling](scenes/dongqian/hanling/)、[marina](scenes/dongqian/marina/) |
 | 西湖场景装配、地标按需加载 | [world.ts](scenes/west-lake/world.ts)、[districts.ts](scenes/west-lake/districts.ts) |
