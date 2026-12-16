@@ -20,7 +20,13 @@ export const raindrops = /* glsl */ `
 
 // Roofs can block drops without keeping an exposed deck completely dry.
 export type RainCover = {
-  dryDecks: readonly (readonly [x: number, z: number, halfWidth: number, halfDepth: number])[];
+  dryDecks: readonly (readonly [
+    x: number,
+    z: number,
+    halfWidth: number,
+    halfDepth: number,
+    angle?: number,
+  ])[];
   roundRoofs: readonly (readonly [x: number, z: number, radius: number])[];
   squareRoofs: readonly (readonly [x: number, z: number, halfWidth: number])[];
 };
@@ -28,9 +34,15 @@ export type RainCover = {
 // Bake scene coordinates into the shader once, without adding per-frame uniforms.
 function roofMasks(cover: RainCover) {
   const offset = (x: number, z: number) => `(point-vec2(${x},${z}))`;
-  const dry = cover.dryDecks.map(
-    ([x, z, w, d]) => `edge=min(edge,rectangle(${offset(x, z)},vec2(${w},${d})));`,
-  );
+  const dry = cover.dryDecks.map(([x, z, w, d, angle]) => {
+    let p = offset(x, z);
+    if (angle) {
+      const c = Math.cos(angle).toFixed(7),
+        s = Math.sin(angle).toFixed(7);
+      p = `mat2(${c},${s},${(-Math.sin(angle)).toFixed(7)},${c})*${p}`;
+    }
+    return `edge=min(edge,rectangle(${p},vec2(${w},${d})));`;
+  });
   const roofs = [
     ...cover.roundRoofs.map(([x, z, r]) => `length(${offset(x, z)})<${r.toFixed(4)}`),
     ...cover.squareRoofs.map(([x, z, w]) => `rectangle(${offset(x, z)},vec2(${w}))<0.`),

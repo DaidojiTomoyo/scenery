@@ -133,6 +133,9 @@ export function createRuntime(canvas: HTMLCanvasElement, onLoss: () => void) {
       observer.disconnect();
       handler = undefined;
       disposeMeshes(world);
+      // Navigation may mount a fresh renderer on the same cached canvas.
+      // Restore unpack flags before WebGL allocates its next 3D textures.
+      renderer.resetState();
       renderer.dispose();
     },
   };

@@ -1,6 +1,6 @@
-# 西湖漫游
+# 西湖与东钱湖漫游
 
-使用 Next.js、React 和 Three.js 构建的三维湖区。可以沿堤岸行走、驾驶小船或用地图切换观景点。可游览湖区东西约 2.8 公里、南北约 3.2 公里。岸线参照[西湖的尺度与地理格局](https://www.eco.gov.cn/news_info/40315.html)手工绘制，湖外山脊使用 Copernicus 数字地表模型。下文中的路线长度均按场景中心线计算。
+使用 Next.js、React 和 Three.js 构建的可步行、泛舟的三维湖区。杭州西湖在首页 `/`，宁波东钱湖风景名胜区在 `/dongqian`。点左上方景区名旁的切换按钮即可前往另一个湖区。两地都支持键盘、触控摇杆、五种时段与天气、环境音和地图传送。
 
 ## 本地运行
 
@@ -13,7 +13,40 @@ pnpm dev
 
 打开终端显示的本地地址。用 `pnpm test` 运行移动、路线和性能策略的回归测试。用 `pnpm lint`、`pnpm exec tsc --noEmit` 和 `pnpm build` 检查依赖边界、类型和生产构建。
 
-## 游览
+## 宁波东钱湖
+
+默认从小普陀亲水石阶看水上观音。按 M 或点左下角地名打开全湖图，可直达 14 个视点。点「附近步道」以当前位置为中心放大 20 倍，右下角比例尺从 1 公里切换为 50 米。红色箭头标出当前位置和朝向。
+
+场景使用米制坐标。站立视点高出路面 1.62 米，普通步行速度为 1.5 米/秒，触控摇杆支持慢行。按住 Shift 可加速。按 B 或点「泛舟」从附近水域出发，沿陶公堤南侧可驶向韩岭或日月坡。船只不能穿越堤桥。再按 B 就近上岸，按 R 回到小普陀。
+
+| 游览区域 | 推荐路线 |
+| --- | --- |
+| 霞屿、陶公堤 | 从石阶退回石坪，往左上西侧长桥，从观音侧面走到背后的月窗水榭，再经东岸回到石坪。霞屿禅寺山门可以穿过。场景中堤路中心线约 1.52 公里，自西向东经过影月桥、锁岚桥、二灵桥。 |
+| 月波书楼 | 从「月波书楼」沿白石曲桥到东侧长廊，穿过长廊到前院，可从书楼背面的步道绕回桥头。用 `/dongqian?place=月波书楼` 直达。 |
+| 日月坡、帆船港 | 从日月坡视点向西北看孤树和灯塔。从草坡南侧接入环湖路，沿绿道向西北，绕到外堤尽头的灯塔，场景内全程约 820 米。也可直达「帆船港」，从泊位间的浮桥看艺术中心。用 `/dongqian?place=日月坡&time=黄昏` 看日落。 |
+| 南岸栈道 | 从弯桥内侧的木栈道看日月坡。沿栈道向东接入绿道，过桥回到草坡。地图上的短连接段按通行需要补齐。 |
+| 韩岭码头 | 从南岸栈道往东，在跨湾桥东端沿绿道继续前行，经过韩岭码头后接环湖东路。用 `/dongqian?place=韩岭码头&time=黄昏` 看泊位和客船，按 B 可在码头西侧泛舟。 |
+| 韩岭美术馆 | 从老街入口沿环湖东路过桥，往湖边走。也可以用 `/dongqian?place=韩岭美术馆` 从人行横道出发，按住 W 沿斑马线经过前庭和中廊到湖边。可在建筑外围走动，展厅和咖啡厅内部暂未开放。 |
+| 韩岭水街、老街 | 从「韩岭水街」桥顶下行，沿河穿行。三座桥连通两岸，西边的巷子通往老街入口。用 `/dongqian?place=韩岭老街&time=月夜` 看灯笼和店铺。 |
+
+### 数据与精度
+
+- 山地取自 [Copernicus GLO-30](https://registry.opendata.aws/copernicus-dem/) 的 N29 E121 图幅，保留 1 角秒原始格网，覆盖约 16.33 × 16.75 公里。外围岸线和六座小岛按 [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) 的 10 米水体分类提取。港池、堤岸接头和韩岭河口局部修正。详见[数据署名和再生成方法](public/dongqian/terrain.txt)。
+- [堤路、岛屿和建筑](https://www.openstreetmap.org/#map=17/29.76775/121.66398)及[帆船港](https://www.openstreetmap.org/way/974908335)使用 © OpenStreetMap contributors 的数据。[投影后的矢量数据](public/dongqian/paths.json)以 [ODbL](https://www.openstreetmap.org/copyright) 提供，[提取脚本](scripts/dongqian_paths.py)保留要素 ID。坐标原点为东经 121°39′50″、北纬 29°46′01″，X 向东，Z 向南。三座桥的地图路段含引坡，约为 66、50、84 米。参考[陶公堤和小普陀沿线照片](https://www.meipian.cn/54g3gdg3)，影月桥、锁岚桥、二灵桥分别建成五孔、单孔和单孔，桥面高差、孔径和路宽按图估算。
+- 月波书楼以地图中的池塘和曲桥为定位依据。池岸按桥底和廊基调整，书楼、院落、廊道与连接步道按照片推估，只开放外部步道和长廊。
+- 日照采用 [NOAA 太阳位置近似算法](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)，按东钱湖坐标和夏至前后的固定日期计算。清晨、正午、黄昏、烟雨分别对应北京时间 06:00、11:45、18:00、10:00。岸边和桥下的水面按遮挡范围减弱波纹，水深没有实测数据。
+- 水上观音用 Blender 建模，水面以上约 10 米，参考[霞屿游记](https://you.ctrip.com/travels/479/3980952.html)和[小普陀照片](https://you.ctrip.com/sight/ningbo83/25870.html)。山门、殿宇和水榭的立面与尺寸按照片估算。
+- 日月坡至帆船港采用[地图岸线](https://www.openstreetmap.org/way/163383197)的 186 个点，结合[跨湾桥](https://www.openstreetmap.org/way/1107873414)、[环湖绿道](https://www.openstreetmap.org/way/1107873418)与[栈道](https://www.openstreetmap.org/way/974908336)定位。场景中桥面中心线约 240 米，桥高、分跨、灯杆和栏杆为估算。日月坡按[中国宁波网孤树照片](https://news.cnnb.com.cn/system/2025/07/09/030682699.shtml)重建四根主干。树位、冠幅和坡高尚无实测数据。
+- 灯塔位于防波堤端头，造型参考[灯塔实拍](https://intotravelchina.com/upload/1/resort/1752046251150.webp)，塔高与位置为估算。帆船港的 39 条支桥按地图中心线布置，水电桩等参考[码头设施记录](https://www.china-yaoli.com/h-nd-201.html)，19 艘停泊船的位置与型号为示意。艺术中心的外形与地形参考[场地航拍](https://www.vrqjcs.com/p/de576b6fa8f56274)和[中国摄影家协会介绍](https://www.cpanet.org.cn/detail_news_85180.html)推估。
+- [南岸绿道东段](https://www.openstreetmap.org/way/1198164020)按折线长度约 1,012 米。它从跨湾桥东端延伸到[环湖东路](https://www.openstreetmap.org/way/1198164024)，途经[韩岭主码头](https://www.openstreetmap.org/way/974951057)和[小码头](https://www.openstreetmap.org/way/974950582)。码头与泊位采用地图轮廓，岸上接线、护栏和设施位置按通行需要和[水上班船照片](https://news.cnnb.com.cn/system/2022/03/18/030338574.shtml)估算。河口两侧人行道参考地图上的桥段 985839347 和 985839350。
+- 韩岭美术馆用[地图标注](https://www.openstreetmap.org/node/13707977761)定位，依据[隈研吾建筑都市设计事务所的图纸和实景照片](https://kkaa.co.jp/en/project/hanling-museum-of-art/)估读建筑宽约 60 米、进深约 49 米、高约 18 米。通廊和两翼轮廓参考[首层平面图](https://kkaa.co.jp/img/2022/06/745f9b6c43fb8063f9230d63a18f8fc7.jpg)。折顶、立面、草坪和栏杆按资料重建，树位、照明、材质和玻璃反射为模拟效果。
+- 韩岭水街约 145 米，老街可走约 137 米，参考[设计方图纸与照片](https://www.archiposition.com/items/5ca42b0543)、[韩岭报道](https://news.cnnb.com.cn/system/2019/10/22/030094947.shtml)及[宁波日报](https://epaper.cnnb.com.cn/nbrb/pc/content/202512/10/content_250643.html)。入口两侧店面也参考[普及设计项目资料](https://www.pjd-hz.com/pjd/project/2.html)。河宽、桥位、商铺排列和建筑高度按资料推估。
+
+可步行范围限于已建模的步道、码头、石坪、草坡和街巷。远岸村落与植被按程序生成。地图和卫星产品各有采集时间与定位误差，水位也随季节变化。本场景仅供虚拟游览，不能用于实地导航。
+
+## 杭州西湖
+
+可游览湖区东西约 2.8 公里、南北约 3.2 公里。岸线参照[西湖的尺度与地理格局](https://www.eco.gov.cn/news_info/40315.html)手工绘制，湖外山脊使用 Copernicus 数字地表模型。下文中的路线长度均按场景中心线计算。
 
 起点在苏堤南段的柳树下，面朝东南。往南走过石桥和荷塘，往北经过柳荫小园，从苏堤石碑两侧绕行。苏堤六座桥连成约 2.76 公里的步行线，两端连接约 10.6 公里的环湖步道。北端可往东穿过孤山，沿白堤走到断桥。
 
@@ -46,6 +79,12 @@ pnpm dev
 手机上用左下角摇杆移动，滑动画面转向。点当前位置可打开地图。右上角可切换光照、开启环境音和进入全屏。
 
 ## Blender 建模
+
+东钱湖的水上观音使用以下命令导出到 `public/dongqian/xiayu-guanyin.glb`。浏览器直接加载模型。
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/blender/dongqian_guanyin.py
+```
 
 三潭印月石塔、茶楼、月洞门、御书楼和御碑亭分别导出成 GLB，放在 `public/lake/`。游览时按距离加载，每个成功载入的模型在同一场景中复用。浏览器运行无需安装 Blender。修改模型后可从项目根目录用 Blender 重新导出，开发时使用了 Blender 5.2.2。
 
@@ -92,7 +131,7 @@ python3 scripts/terrain.py /tmp/lake-height-block.bin
 
 ## 代码结构
 
-[页面入口](app/page.tsx) 按需加载 [西湖场景](scenes/west-lake/index.ts)。场景把景区数据交给通用引擎和模型。引擎、模型和共享工具不直接引用页面或景区，`pnpm lint` 会检查这些依赖。
+[西湖入口](app/page.tsx) 和 [东钱湖入口](app/dongqian/page.tsx) 分别使用[景区配置](components/tours/)按需加载各自的场景模块，共用[漫游界面](components/tour.tsx)与[控制逻辑](scenes/create-lake.ts)。场景把景区数据交给通用引擎和模型。引擎、模型和共享工具不直接引用页面或景区，`pnpm lint` 会检查这些依赖。
 
 | 要修改的内容 | 从这里开始 |
 | --- | --- |
@@ -102,6 +141,8 @@ python3 scripts/terrain.py /tmp/lake-height-block.bin
 | 天空、湖面、雨、环境音、自适应分辨率 | [environment](engine/environment/)、[audio](engine/audio/)、[performance](engine/performance/) |
 | 亭塔、桥、船、船工、植物、材质 | [models](models/) |
 | 可重复的随机序列和实例合批 | [shared](shared/) |
+| 东钱湖场景、观景点与通行规则 | [world.ts](scenes/dongqian/world.ts)、[config](scenes/dongqian/config/)、[walk.ts](scenes/dongqian/walk.ts) |
+| 东钱湖山体、陶公堤、霞屿、韩岭与帆船码头 | [terrain](scenes/dongqian/terrain/)、[causeway](scenes/dongqian/causeway/)、[xiayu](scenes/dongqian/xiayu/)、[hanling](scenes/dongqian/hanling/)、[marina](scenes/dongqian/marina/) |
 | 西湖场景装配、地标按需加载 | [world.ts](scenes/west-lake/world.ts)、[districts.ts](scenes/west-lake/districts.ts) |
 | 岸线、景点、遮雨范围、步行和泛舟边界 | [config](scenes/west-lake/config/)、[walk.ts](scenes/west-lake/walk.ts) |
 | 苏堤、曲院风荷、平湖秋月、宝石山 | [sudi](scenes/west-lake/sudi/)、[quyuan](scenes/west-lake/quyuan/)、[pinghu](scenes/west-lake/pinghu/)、[baoshi](scenes/west-lake/baoshi/) |
@@ -109,9 +150,11 @@ python3 scripts/terrain.py /tmp/lake-height-block.bin
 
 ### 新增或移动观景点
 
+东钱湖在 [waypoints.ts](scenes/dongqian/config/waypoints.ts) 配置菜单，在 [layout.ts](scenes/dongqian/config/layout.ts) 定义堤轴和世界坐标的转换，通行测试在 [dongqian.test.ts](tests/dongqian.test.ts)。以下以西湖为例。
+
 1. 在 [waypoints.ts](scenes/west-lake/config/waypoints.ts) 中用稳定的键定义名称、简介、位置和初始视角。对象的声明顺序决定菜单顺序。原有 `?place=` 链接按中文名解析。
 2. 需要独立地图标注时，在同一文件的 `mapLabels` 中加入该键和标签偏移。附近的多个视点可以共用一个地图标注。需要精确判断室内区域时，核对 `region` 和景点的通行边界。
 3. 场景按米计量，水面高度为 0，+X 向东，+Z 向南。让模型和通行判断复用同一套坐标与高度。曲院风荷的局部坐标见 [layout.ts](scenes/west-lake/quyuan/layout.ts)，出入口和船只避让范围也在这里。
 4. 更新 [路线测试](tests/navigation.test.ts)，运行 `pnpm test`。在浏览器里检查地图跳转、实际步行、乘船和上岸，再检查烟雨和月夜下的照明与倒影。
 
-纹理、GLB 和高程文件保留在 [public/lake](public/lake/)，便于现有资源网址和建模脚本继续使用。更换纹理时，保留 `trees.webp` 和 `foothills.webp` 的白色天空遮罩。`clouds.webp` 的红色通道用于估算云层厚度。
+两地共享的纹理、西湖的 GLB 和高程文件保留在 [public/lake](public/lake/)，便于现有资源网址和建模脚本继续使用。更换纹理时，保留 `trees.webp` 和 `foothills.webp` 的白色天空遮罩。`clouds.webp` 的红色通道用于估算云层厚度。

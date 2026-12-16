@@ -7,6 +7,10 @@ import { slopes, waterShader } from "./water";
 export type AtmosphereSettings = {
   textureRoot: string;
   waterCenterX: number;
+  waterSize?: number;
+  hazeScale?: number;
+  createShelter?: () => { texture: T.Texture; tile: T.Vector3; update: (x: number, z: number) => void };
+  daylight?: readonly ([number, number, number] | undefined)[];
   cover: RainCover;
 };
 export type Environment = ReturnType<typeof atmosphere>["hills"];
@@ -188,7 +192,8 @@ export function atmosphere(scene: T.Scene, mobile: boolean, settings: Atmosphere
   sky.frustumCulled = false;
   // Let foreground depth reject hidden water and sky fragments before shading.
   sky.renderOrder = 2;
-  const lake = new Reflector(new T.PlaneGeometry(5000, 5000), {
+  const waterSize = settings.waterSize ?? 5000;
+  const lake = new Reflector(new T.PlaneGeometry(waterSize, waterSize), {
     textureWidth: mobile ? 512 : 1024,
     textureHeight: mobile ? 512 : 640,
     multisample: 0,
@@ -204,6 +209,12 @@ export function atmosphere(scene: T.Scene, mobile: boolean, settings: Atmosphere
   lake.receiveShadow = true;
   const material = lake.material as T.ShaderMaterial;
   material.lights = true;
+  const shelter = settings.createShelter?.();
+  if (shelter) {
+    material.defines.SHORE_SHELTER = 1;
+    material.uniforms.shelterMap = { value: shelter.texture };
+    material.uniforms.shelterTile = { value: shelter.tile };
+  }
   Object.assign(material.uniforms, uniforms);
   const finish = rainEffects(mobile, lake, uniforms.rain, uniforms.clock, granite, settings.cover);
   const invalidatePuddles = cacheReflection(finish.plane, mobile ? 64 : 45);
@@ -221,6 +232,7 @@ export function atmosphere(scene: T.Scene, mobile: boolean, settings: Atmosphere
   key.shadow.bias = -0.00024;
   key.shadow.radius = 3.0;
   scene.add(sky, lake, fill, key, key.target);
+  let solar = false;
   function setMood(index: number) {
     invalidateReflection();
     invalidatePuddles();
@@ -231,8 +243,11 @@ export function atmosphere(scene: T.Scene, mobile: boolean, settings: Atmosphere
     uniforms.night.value = Number(night);
     fill.color.set(night ? 0x9fbdff : rain ? 0xd5e2ee : 0xdceaff);
     fill.groundColor.set(night ? 0x897e8e : rain ? 0x978f77 : 0xc2ab8c);
-    fog.density = night ? 0.00042 : rain ? 0.00181 : 0.00055;
-    uniforms.sun.value.set(-Math.sin(m.azimuth), m.altitude, -Math.cos(m.azimuth)).normalize();
+    fog.density = (night ? 0.00042 : rain ? 0.00181 : 0.00055) * (settings.hazeScale ?? 1);
+    const direction = settings.daylight?.[index];
+    solar = !!direction;
+    if (direction) uniforms.sun.value.fromArray(direction);
+    else uniforms.sun.value.set(-Math.sin(m.azimuth), m.altitude, -Math.cos(m.azimuth)).normalize();
     uniforms.zenith.value.set(m.zenith);
     uniforms.haze.value.set(m.haze);
     uniforms.radiance.value.set(m.light);
@@ -255,6 +270,7 @@ export function atmosphere(scene: T.Scene, mobile: boolean, settings: Atmosphere
     hills: { trees, foothills, canopy, uniforms },
     setMood,
     update(time: number, camera: T.Camera, sailing: boolean) {
+      shelter?.update(camera.position.x, camera.position.z);
       finish.update(sailing);
       uniforms.clock.value = time;
       // Snap the shadow volume to keep the map stable as the viewer walks.
@@ -264,13 +280,14 @@ export function atmosphere(scene: T.Scene, mobile: boolean, settings: Atmosphere
         Math.round(camera.position.z),
       );
       key.position.copy(uniforms.sun.value);
-      key.position.y = Math.max(0.58, key.position.y);
+      if (!solar) key.position.y = Math.max(0.58, key.position.y);
       key.position.multiplyScalar(54).add(key.target.position);
     },
     dispose() {
       key.shadow.dispose();
       lake.dispose();
       finish.plane.dispose();
+      shelter?.texture.dispose();
       granite.dispose();
       waves.dispose();
       clouds.dispose();

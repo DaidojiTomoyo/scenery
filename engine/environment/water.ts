@@ -74,6 +74,10 @@ export const waterShader = {
     #include <shadowmap_pars_fragment>
     #include <shadowmask_pars_fragment>
     uniform sampler2D waves, tDiffuse;
+    #ifdef SHORE_SHELTER
+      uniform sampler2D shelterMap;
+      uniform vec3 shelterTile;
+    #endif
     uniform vec4 boat;
     uniform vec3 sun, radiance, waterColor;
     uniform float clock, night, rain;
@@ -95,6 +99,13 @@ export const waterShader = {
       n += .65 * slope(pos.xz * vec2(.102,.174) + t * vec2(.013,.026));
       n += .44 * slope(pos.zx * .302 - t * vec2(.034,.011));
       vec2 tilt = mat2(.86,-.51,.51,.86) * (n * vec2(.085,.128));
+      #ifdef SHORE_SHELTER
+        vec2 cell=(pos.xz-shelterTile.xy)*shelterTile.z+.5;
+        float screen=1.-smoothstep(39.,59.,dist);
+        float shelter=texture2D(shelterMap,cell).r*screen;
+        float wind=texture2D(waves,pos.xz*.0012+vec2(t*.0009,t*.00035)).b;
+        tilt*= (.74+.58*wind)*(1.-.66*shelter);
+      #endif
       float splash = 0.;
       if(rain>.5 && dist<32.) {
         vec2 rings = impact(pos.xz*1.77,t*1.53)+impact(p*2.7,t*1.76);
@@ -125,7 +136,18 @@ export const waterShader = {
       vec3 reflected = texture2D(tDiffuse,uv,-.65).rgb;
       float illumination = getShadowMask();
       vec3 depth = waterColor * (.94 + .56*n.y);
+      #ifdef SHORE_SHELTER
+        // A muted green suspended load, with still, darker water near the
+        // masonry. Keep the reflected colour of the sky at grazing angles.
+        float lightLevel=dot(waterColor,vec3(.2126,.7152,.0722));
+        vec3 body=lightLevel*vec3(.64,.98,.81);
+        depth=mix(depth,body,(1.-night)*.85)*(.90+.21*wind);
+        fresnel=mix(fresnel,.035+.87*pow(1.-facing,4.8),.70);
+      #endif
       vec3 color = mix(depth,reflected*vec3(.81,.9,.94),fresnel);
+      #ifdef SHORE_SHELTER
+        color*=1.-.64*smoothstep(.02,1.,shelter);
+      #endif
       vec3 halfway = normalize(eye+sun);
       float spec = max(0.,dot(halfway,normal));
       color *= mix(.58,1.,illumination);

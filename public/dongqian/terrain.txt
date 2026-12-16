@@ -1,0 +1,50 @@
+东钱湖漫游 · 山地与湖岸数据说明
+
+高程数据
+
+produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+数据来源 https://registry.opendata.aws/copernicus-dem/
+格式说明 https://copernicus-dem-30m.s3.amazonaws.com/readme.html
+产品与许可 https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+
+岸线与地表分类
+
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+Zanaga, D. et al. (2022). ESA WorldCover 10 m 2021 v200. https://doi.org/10.5281/zenodo.7254221
+数据说明 https://esa-worldcover.org/en/data-access
+许可 https://creativecommons.org/licenses/by/4.0/
+步道、岛岸、建筑轮廓和泊位
+
+© OpenStreetMap contributors  https://www.openstreetmap.org/copyright
+本项目的矢量摘录按 ODbL 1.0 提供，下载地址为同一站点下的 /dongqian/paths.json 。
+许可 https://opendatacommons.org/licenses/odbl/1-0/
+提取和投影脚本见 scripts/dongqian_paths.py 。实际路宽、桥梁拱高、灯塔位置、韩岭街巷细部和部分步道连接按照片与游览需要估算。
+
+南岸使用 OpenStreetMap 中编号为 163383197 的局部岸线，覆盖韩岭美术馆半岛、韩岭码头、日月坡、内湾和帆船港。跨湾桥、坡南道路和绿道取自 1107873414、1107871416 和 1107873418，另保留栈桥轮廓 974908334、974908335、974908336。绿道的高程过渡与湖岸采用相同的缓冲范围，防止树冠高程穿过路面。坡顶起伏由场景单独建模。
+
+韩岭一段沿用同一坐标系。岸线 163383197 的节点索引 323 至 435 单列在 hanlingShore，河口删去横穿航道的一个点，将水面延伸至村中。绿道 1198164020 与西侧 1107873418 共用端点，沿 1198164024 接入 56405580。人行道与桥段为 985839345 至 985839350。码头与引桥为 974951057、974950582、974950583，另保留节点 12582618650 和 13707977761 用于登船点和美术馆定位。地图标注、现场建筑中心和出入口可能存在偏移。里程为投影平面折线长度。
+
+处理方法
+
+原点位于霞屿附近，东经 121°39′50″、北纬 29°46′01″。向东为 X 正方向，向南为 Z 正方向。使用原点处 WGS84 椭球的每角秒长度换算成米。
+
+Copernicus GLO-30 的 N29 E121 图幅以格点定位，原点对应从零开始计数的第 2390 列、第 839 行。保留相邻格点间隔 1 角秒，东西约 26.864 米、南北约 30.791 米。截取 609 × 545 个格点，覆盖约 16.33 × 16.75 千米。以图幅中 1.5 米的湖面为基准，用小端有符号 16 位整数存储相对高程，单位为分米。湖岸一格对角线内的地表压至水下，至岸边 68 米处恢复原始高程。林冠和建筑物也会影响地表高度。远景渲染会减少格点数。
+
+ESA WorldCover 2021 v200 的 N27 E120 图幅以像元边界定位。使用像元中心的坐标，从 80 类永久水体提取与南湖连通的湖面，按 0.8 像元标准差平滑后提取等值线。外圈用 4 米容差简化，分开表示六块外围岛屿。水陆边界在两端堤岸、韩岭码头、日月坡和帆船港做了局部调整。霞屿与主堤独立建模。沿湖村落的分布参考 50 类建成区，房屋和树木的具体外观及位置为程序生成。
+
+生成脚本会对自建地块之外的湖面轮廓与同一版 WorldCover 水体像元做交并比检查。这只衡量数据转换后的拟合程度。岸线随季节、水位与建设变化，本场景用于游览演示，不能用于实地导航。
+
+复现
+
+需要 Python 3、NumPy、SciPy、ContourPy。在项目根目录运行以下命令。地形生成脚本读取本目录的 paths.json，如需更新矢量数据，先按 scripts/dongqian_paths.py 开头的步骤重新提取并检查地物和节点顺序。脚本校验四个原始数据块的 SHA-256。如上游产品变化，应重新核实 TIFF 分块和投影。
+
+tile='https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N29_00_E121_00_DEM/Copernicus_DSM_COG_10_N29_00_E121_00_DEM.tif'
+cover='https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N27E120_Map.tif'
+curl -fsSL -r 17915543-20906451 -o /tmp/dq-north.bin "$tile"
+curl -fsSL -r 27898679-30336465 -o /tmp/dq-south.bin "$tile"
+curl -fsSL -r 22173309-22254594 -o /tmp/dq-cover-north.bin "$cover"
+curl -fsSL -r 23589049-23622109 -o /tmp/dq-cover-south.bin "$cover"
+python3 scripts/dongqian.py /tmp/dq-north.bin /tmp/dq-south.bin /tmp/dq-cover-north.bin /tmp/dq-cover-south.bin
+
+可在最后一条命令末尾追加 --compare 旧版岸线文件路径，对比同一口径的水陆分类结果。

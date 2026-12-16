@@ -1,12 +1,9 @@
-export const skyFragment = /* glsl */ `
+export const skyRadiance = /* glsl */ `
   uniform vec3 sun, zenith, haze, radiance;
   uniform sampler2D clouds, waves;
   uniform float clock, night, rain;
-  varying vec3 ray;
-  varying float longitude;
 
-  void main() {
-    vec3 d = normalize(ray);
+  vec3 sampleSky(vec3 d, float longitude) {
     float height = max(0., d.y);
     float r = length(d-sun);
     float lowSun = 1. - smoothstep(.12, .6, sun.y);
@@ -60,7 +57,16 @@ export const skyFragment = /* glsl */ `
       col += vec3(1.,.36,.075)*lowSun * (1.38*exp(-13.*r) + .18*light);
       col += vec3(8.,7.,5.) * (1.-smoothstep(.0065,.0082,r));
     }
-    gl_FragColor = vec4(col,1.);
+    return col;
+  }
+`;
+
+export const skyFragment = /* glsl */ `
+  ${skyRadiance}
+  varying vec3 ray;
+  varying float longitude;
+  void main() {
+    gl_FragColor = vec4(sampleSky(normalize(ray),longitude),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

@@ -1,23 +1,31 @@
-import { useEffect, useRef, type Ref } from "react";
-import {
-  waypoints,
-  waypointOrder,
-  type RegionId,
-  type WaypointId,
-} from "@/scenes/west-lake/config/waypoints";
+import { useEffect, useRef, type ComponentType, type Ref } from "react";
 import { Icon } from "./icons";
-import { LakeMap } from "./lake-map";
 
-type PlacesProps = {
+export type MapProps<Id extends string> = {
   marker: Ref<SVGGElement>;
-  current: RegionId | null;
-  visit: (id: WaypointId) => void;
+  locate: () => { x: number; z: number };
+  visit: (id: Id) => void;
 };
 
-function Places({ marker, current, visit }: PlacesProps) {
+export type Guidebook<Id extends string> = {
+  Map: ComponentType<MapProps<Id>>;
+  waypoints: Record<Id, { name: string; intro: string; x: number; z: number }>;
+  waypointOrder: readonly Id[];
+  mapNote: string;
+  extraHelp: string;
+  attribution: string;
+};
+
+type PlacesProps<Id extends string> = MapProps<Id> & {
+  current: string | null;
+  guide: Guidebook<Id>;
+};
+
+function Places<Id extends string>({ marker, locate, current, visit, guide }: PlacesProps<Id>) {
+  const { Map, waypoints, waypointOrder } = guide;
   return (
     <div className="places">
-      <LakeMap visit={visit} marker={marker} />
+      <Map visit={visit} marker={marker} locate={locate} />
       <div>
         {waypointOrder.map((id) => {
           const { name, intro } = waypoints[id];
@@ -36,7 +44,7 @@ function Places({ marker, current, visit }: PlacesProps) {
   );
 }
 
-function Guide() {
+function Guide({ extraHelp, attribution }: Pick<Guidebook<string>, "extraHelp" | "attribution">) {
   return (
     <div className="guide">
       <div>
@@ -62,22 +70,22 @@ function Guide() {
       </div>
       <p>在触屏上，左手使用摇杆移动，右手滑动环顾四周。</p>
       <p>
-        从宝石山选择泛舟会转到山脚水域。
-        <a href="/lake/terrain.txt" target="_blank" rel="noreferrer">
-          山地数据与署名
+        {extraHelp}
+        <a href={attribution} target="_blank" rel="noreferrer">
+          地理数据与署名
         </a>
       </p>
     </div>
   );
 }
 
-type DialogProps = PlacesProps & {
+type DialogProps<Id extends string> = PlacesProps<Id> & {
   panel: "map" | "help" | null;
-  travelling: WaypointId | null;
+  travelling: Id | null;
   close: () => void;
 };
 
-export function TourDialog({ panel, travelling, close, ...places }: DialogProps) {
+export function TourDialog<Id extends string>({ panel, travelling, close, ...places }: DialogProps<Id>) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = panel === "map" ? "游览地图" : "操作指南";
 
@@ -102,12 +110,16 @@ export function TourDialog({ panel, travelling, close, ...places }: DialogProps)
             <Icon name="close" />
           </button>
         </div>
-        {panel === "map" ? <Places {...places} /> : <Guide />}
+        {panel === "map" ? (
+          <Places {...places} />
+        ) : (
+          <Guide extraHelp={places.guide.extraHelp} attribution={places.guide.attribution} />
+        )}
         <p className="note" role="status">
           {travelling !== null
-            ? "正在前往" + waypoints[travelling].name + "…"
+            ? "正在前往" + places.guide.waypoints[travelling].name + "…"
             : panel === "map"
-              ? "点选地标直达 · 环湖步道约 10.6 公里 · 模拟布局"
+              ? places.guide.mapNote
               : "点「泛舟」驶入附近水域，点「上岸」回到最近的步道。"}
         </p>
       </section>

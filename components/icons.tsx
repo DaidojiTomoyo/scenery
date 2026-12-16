@@ -9,6 +9,7 @@ const paths = {
   dawn: "M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 4v3M4 8l2 2m14-2-2 2",
   sun: "M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
   dusk: "M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 2v6m-3-3 3 3 3-3",
+  switch: "M3 8h17l-4-4m5 12H4l4 4",
   down: "m6 9 6 6 6-6",
   right: "m9 6 6 6-6 6",
   map: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15",
@@ -39,7 +40,7 @@ export function Icon({ name, size = 21 }: { name: keyof typeof paths; size?: num
   );
 }
 
-export function Brand() {
+export function Brand({ name, city }: { name: string; city: string }) {
   return (
     <div className="brand">
       <svg
@@ -56,8 +57,8 @@ export function Brand() {
         <circle cx="41" cy="12" r="6" fill="currentColor" stroke="none" />
         <path d="M2 34Q9 32 18 19L25 9Q36 28 45 31M9 34q10-2 16-16l6 7m4 2 4-4 9 9m-6-6 6-8q6 12 14 16M3 35h58M10 40h16m5 0h21m-36 5h26" />
       </svg>
-      <h1>西湖漫游</h1>
-      <span>杭州</span>
+      <h1>{name}漫游</h1>
+      <span>{city}</span>
     </div>
   );
 }

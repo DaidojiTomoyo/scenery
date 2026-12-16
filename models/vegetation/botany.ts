@@ -97,7 +97,7 @@ function branchlet(segments: number) {
   return geo;
 }
 
-function bark() {
+export function bark() {
   const c = surface(512);
   const rand = randomSource(3529);
   c.fillStyle = "#756350";
@@ -125,7 +125,7 @@ function bark() {
 }
 
 // Each bed has a single draw for the trunk, tapering branches and buttress roots.
-class Timber {
+export class Timber {
   xyz: number[] = [];
   uv: number[] = [];
   color: number[] = [];
@@ -169,6 +169,10 @@ class Timber {
   }
 }
 
+export function leafSprays(count: number, compact: boolean, sprig?: T.Texture) {
+  return new T.InstancedMesh(branchlet(compact ? 1 : 2), spray(sprig ?? leafMap()), count);
+}
+
 export function treeBeds(parent: T.Group, compact: boolean, sprig?: T.Texture) {
   const foliage = spray(sprig ?? leafMap());
   const flat = branchlet(1);
@@ -187,14 +191,14 @@ export function treeBeds(parent: T.Group, compact: boolean, sprig?: T.Texture) {
     seed: number,
     rear: boolean,
     lean: -1 | 1 = -1,
+    rockery = true,
   ) {
     const rand = randomSource(seed);
     const detail = !compact && !rear;
     const group = new T.Group();
     const timber = new Timber();
     const leaves = new T.InstancedMesh(detail ? curved : flat, foliage, detail ? 1820 : 920);
-    const stones = new T.InstancedMesh(rock, stone, 14);
-    leaves.count = stones.count = 0;
+    leaves.count = 0;
     const deep = new T.Color(0x3d774f);
     const light = new T.Color(seed % 2 ? 0xb5ca55 : 0x92be62);
     if (sprig) {
@@ -300,20 +304,26 @@ export function treeBeds(parent: T.Group, compact: boolean, sprig?: T.Texture) {
     cluster(new V(0.1, 9.46, 0.11), 1.49, 24);
 
     // Group stones by their strata and bury their lower faces in the soil.
-    for (let i = 0; i < (rear ? 5 : 14); i++) {
-      const large = i < 3;
-      const width = large ? 0.56 - i * 0.09 : 0.16 + rand() * 0.21;
-      const h = large ? 1.2 - i * 0.29 : width * (0.46 + rand() * 0.62);
-      transform.position.set(
-        large ? lean * (0.66 - i * 0.4) : (rand() - 0.5) * 2.54,
-        0.23 * h,
-        large ? 1.21 + i * 0.51 : (rand() - 0.5) * 4.62,
-      );
-      transform.scale.set(width, h, width * 0.78);
-      transform.rotation.set(-0.14, rand() * 0.45, lean * 0.29);
-      transform.updateMatrix();
-      stones.setMatrixAt(stones.count, transform.matrix);
-      stones.setColorAt(stones.count++, tint.set(0xd2d8c9).multiplyScalar(0.63 + rand() * 0.39));
+    group.add(timber.mesh(wood), leaves);
+    if (rockery) {
+      const stones = new T.InstancedMesh(rock, stone, 14);
+      stones.count = 0;
+      for (let i = 0; i < (rear ? 5 : 14); i++) {
+        const large = i < 3;
+        const width = large ? 0.56 - i * 0.09 : 0.16 + rand() * 0.21;
+        const h = large ? 1.2 - i * 0.29 : width * (0.46 + rand() * 0.62);
+        transform.position.set(
+          large ? lean * (0.66 - i * 0.4) : (rand() - 0.5) * 2.54,
+          0.23 * h,
+          large ? 1.21 + i * 0.51 : (rand() - 0.5) * 4.62,
+        );
+        transform.scale.set(width, h, width * 0.78);
+        transform.rotation.set(-0.14, rand() * 0.45, lean * 0.29);
+        transform.updateMatrix();
+        stones.setMatrixAt(stones.count, transform.matrix);
+        stones.setColorAt(stones.count++, tint.set(0xd2d8c9).multiplyScalar(0.63 + rand() * 0.39));
+      }
+      group.add(stones);
     }
     for (let i = 0; i < 18; i++) {
       const a = i * 2.4;
@@ -324,7 +334,6 @@ export function treeBeds(parent: T.Group, compact: boolean, sprig?: T.Texture) {
     for (let i = 0; i < (detail ? 180 : 75); i++) {
       cluster(new V(2.8 * rand() - 1.4, 0.103, 5 * rand() - 2.5), 0.24, 1, true);
     }
-    group.add(timber.mesh(wood), leaves, stones);
     for (const m of group.children) m.castShadow = m.receiveShadow = true;
     const lod = new T.LOD();
     lod.position.set(x, y, z);

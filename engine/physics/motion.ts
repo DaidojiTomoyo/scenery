@@ -5,7 +5,7 @@ type Movement = { turn: number; right: number; forward: number; fast: boolean };
 type Advance = (position: Pose, dx: number, dz: number, sailing: boolean) => void;
 
 // Smooth the velocity in world space. The scene decides which steps are legal.
-export function createMotion(mobile: boolean, advance: Advance) {
+export function createMotion(mobile: boolean, advance: Advance, walkSpeed = mobile ? 4.5 : 2.85) {
   let vx = 0,
     vz = 0;
   return {
@@ -23,7 +23,7 @@ export function createMotion(mobile: boolean, advance: Advance) {
       pose.yaw += dt * 1.56 * turn;
       // Preserve partial stick deflections and cap diagonal keyboard input.
       const magnitude = Math.max(1, Math.sqrt(right * right + forward * forward));
-      const speed = sailing ? (fast ? 26 : mobile ? 13 : 8) : fast ? 8.5 : mobile ? 4.5 : 2.85;
+      const speed = sailing ? (fast ? 26 : mobile ? 13 : 8) : fast ? 8.5 : walkSpeed;
       const c = Math.cos(pose.yaw),
         s = Math.sin(pose.yaw);
       const response = 1 - Math.exp(-15 * dt);

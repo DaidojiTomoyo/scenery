@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import { placeName, type RegionId } from "@/scenes/west-lake/config/waypoints";
+import Link from "next/link";
 import { Brand, Icon } from "./icons";
 
 export const moods = [
@@ -10,7 +10,11 @@ export const moods = [
   { name: "烟雨", icon: "rain" },
 ] as const;
 
+export type Destination = { city: string; name: string; href: string };
 type ToolbarProps = {
+  name: string;
+  city: string;
+  other: Destination;
   sailing: boolean;
   audio: boolean;
   full: boolean;
@@ -25,6 +29,9 @@ type ToolbarProps = {
 };
 
 export function TourToolbar({
+  name,
+  city,
+  other,
   sailing,
   audio,
   full,
@@ -39,7 +46,18 @@ export function TourToolbar({
 }: ToolbarProps) {
   return (
     <header className="hud">
-      <Brand />
+      <div className="destination">
+        <Brand name={name} city={city} />
+        <Link
+          className="switch-lake glass"
+          href={other.href}
+          prefetch={false}
+          aria-label={`切换景区，前往${other.city}${other.name}`}
+        >
+          <Icon name="switch" size={17} />
+          {other.city} · {other.name}
+        </Link>
+      </div>
       <nav aria-label="漫游设置">
         <button className="glass launch" onClick={toggleBoat} aria-pressed={sailing}>
           <Icon name={sailing ? "pin" : "boat"} size={19} />
@@ -114,7 +132,7 @@ function Compass({ dial }: { dial: Ref<SVGGElement> }) {
 
 type NavigationProps = {
   dial: Ref<SVGGElement>;
-  point: RegionId;
+  point: string;
   sailing: boolean;
   hint: boolean;
   openMap: () => void;
@@ -127,7 +145,7 @@ export function TourNavigation({ dial, point, sailing, hint, openMap, openHelp }
       <button className="location" aria-label="打开游览地图" onClick={openMap}>
         <Compass dial={dial} />
         <span>
-          <strong>{sailing ? "湖上泛舟" : placeName(point)}</strong>
+          <strong>{sailing ? "湖上泛舟" : point}</strong>
           <small>
             <Icon name="map" size={16} />
             全湖地图
