@@ -1,7 +1,7 @@
 import * as T from "three";
 import { paving } from "@/models/materials/paving";
 import { plazas, polylineLength, shoreDeckY, walkPaths, type PathSpec } from "../config/layout";
-import type { ImperialTextures } from "./materials";
+import { applyArchitecturalWeathering, type ImperialTextures } from "./materials";
 
 function pushQuad(
   pos: number[],
@@ -16,19 +16,42 @@ function pushQuad(
   hex: number,
   shade = 1,
   tmp = new T.Color(),
+  shadeTop = shade,
 ) {
   const start = pos.length / 3;
   const rgb = tmp.setHex(hex);
   pos.push(...a, ...b, ...d, ...e);
   uvs.push(...uv);
-  for (let k = 0; k < 4; k++) col.push(rgb.r * shade, rgb.g * shade, rgb.b * shade);
+  col.push(
+    rgb.r * shade,
+    rgb.g * shade,
+    rgb.b * shade,
+    rgb.r * shade,
+    rgb.g * shade,
+    rgb.b * shade,
+    rgb.r * shadeTop,
+    rgb.g * shadeTop,
+    rgb.b * shadeTop,
+    rgb.r * shadeTop,
+    rgb.g * shadeTop,
+    rgb.b * shadeTop,
+  );
   idx.push(start, start + 1, start + 2, start, start + 2, start + 3);
+}
+
+function insidePlaza(x: number, z: number, y: number, pad = 0.8) {
+  for (const p of plazas) {
+    if (Math.abs(p.y - y) > 0.6) continue;
+    const nx = (x - p.x) / (p.rx + pad);
+    const nz = (z - p.z) / (p.rz + pad);
+    if (nx * nx + nz * nz < 1) return true;
+  }
+  return false;
 }
 
 /**
  * Build a true single-span imperial stone arch bridge with open water vault,
- * ashlar masonry spandrel walls, projecting arch ring voussoirs, granite deck,
- * and Hanbaiyu carved marble balustrades with lotus-bud posts.
+ * photographic ashlar masonry spandrel walls, granite deck, and Hanbaiyu marble balustrades.
  */
 function buildImperialArchBridge(
   spec: PathSpec,
@@ -47,7 +70,6 @@ function buildImperialArchBridge(
   const halfW = spec.width / 2;
   const deckY = (t: number) => (spec.heightAt ? spec.heightAt(t) : shoreDeckY);
 
-  // Open elliptical arch vault spans central 56% of bridge length (t in [0.22, 0.78])
   const archHalf = 0.28;
   const vaultY = (t: number) => {
     const u = (t - 0.5) / archHalf;
@@ -84,7 +106,6 @@ function buildImperialArchBridge(
     const v0 = vaultY(t0),
       v1 = vaultY(t1);
 
-    // Granite flagstone deck slab
     pushQuad(
       deckPos,
       deckUv,
@@ -100,7 +121,6 @@ function buildImperialArchBridge(
       c,
     );
 
-    // Open vault soffit ceiling where arch opens above lake
     if (v0 > -0.6 || v1 > -0.6) {
       pushQuad(
         wallPos,
@@ -112,20 +132,18 @@ function buildImperialArchBridge(
         [x1 - nx * halfW, v1, z1 - nz * halfW],
         [x1 + nx * halfW, v1, z1 + nz * halfW],
         [0, d0 * 0.3, 1.5, d0 * 0.3, 1.5, d1 * 0.3, 0, d1 * 0.3],
-        0x78766e,
-        0.72,
+        0xffffff,
+        0.58,
         c,
       );
     }
 
-    // Spandrel ashlar masonry side walls + projecting Hanbaiyu marble balustrades on both flanks
     for (const side of [-1, 1]) {
       const sx0 = x0 + nx * halfW * side;
       const sz0 = z0 + nz * halfW * side;
       const sx1 = x1 + nx * halfW * side;
       const sz1 = z1 + nz * halfW * side;
 
-      // Spandrel wall from vault soffit up to deck level
       pushQuad(
         wallPos,
         wallUv,
@@ -136,12 +154,12 @@ function buildImperialArchBridge(
         [sx1, y1, sz1],
         [sx0, y0, sz0],
         [d0 * 0.28, v0 * 0.28, d1 * 0.28, v1 * 0.28, d1 * 0.28, y1 * 0.28, d0 * 0.28, y0 * 0.28],
-        0xd2cdc0,
-        0.95,
+        0xf6f4ee,
+        0.72,
         c,
+        0.98,
       );
 
-      // Marble balustrade slab + handrail coping (地栿 + 栏板 + 寻杖)
       const rIn = halfW - 0.14;
       const rOut = halfW + 0.04;
       const ix0 = x0 + nx * rIn * side,
@@ -153,7 +171,6 @@ function buildImperialArchBridge(
       const ox1 = x1 + nx * rOut * side,
         oz1 = z1 + nz * rOut * side;
       const railH = 0.94;
-      // Outer & inner panel faces
       pushQuad(
         railPos,
         railUv,
@@ -164,9 +181,10 @@ function buildImperialArchBridge(
         [ox1, y1 + railH, oz1],
         [ox0, y0 + railH, oz0],
         [d0 * 0.35, 0, d1 * 0.35, 0, d1 * 0.35, 0.5, d0 * 0.35, 0.5],
-        0xf0ece2,
-        1,
+        0xffffff,
+        0.88,
         c,
+        1.0,
       );
       pushQuad(
         railPos,
@@ -178,11 +196,11 @@ function buildImperialArchBridge(
         [ix0, y0 + railH, iz0],
         [ix1, y1 + railH, iz1],
         [d1 * 0.35, 0, d0 * 0.35, 0, d0 * 0.35, 0.5, d1 * 0.35, 0.5],
-        0xe8e3d8,
-        0.94,
+        0xf6f4ee,
+        0.84,
         c,
+        0.96,
       );
-      // Rounded marble top handrail coping
       pushQuad(
         railPos,
         railUv,
@@ -193,8 +211,8 @@ function buildImperialArchBridge(
         [ox1, y1 + railH, oz1],
         [ix1, y1 + railH, iz1],
         [0, d0 * 0.35, 0.2, d0 * 0.35, 0.2, d1 * 0.35, 0, d1 * 0.35],
-        0xf6f3eb,
-        1.04,
+        0xffffff,
+        1.02,
         c,
       );
     }
@@ -216,7 +234,7 @@ function buildImperialArchBridge(
     group.add(m);
   }
 
-  // Instanced carved Hanbaiyu lotus-bud balustrade posts (望柱) along both bridge flanks
+  // Instanced carved Hanbaiyu lotus-bud balustrade posts (望柱)
   const postCount = Math.max(6, Math.round(spanLen / 1.85));
   const shaftGeo = new T.BoxGeometry(0.24, 1.18, 0.24);
   shaftGeo.translate(0, 0.54, 0);
@@ -276,9 +294,8 @@ function buildRibbon(
   const half = spec.width / 2;
   const totalLen = polylineLength(spec.points) || 1;
   const isStair = spec.kind === "stair";
-  const hex =
-    spec.kind === "corridor" ? 0xd2cbbd : isStair ? 0xcac4b6 : 0xd0cabd;
-  const curbHex = isStair ? 0xd6d1c4 : 0xaaa59a;
+  const hex = spec.kind === "corridor" ? 0xd2cbbd : isStair ? 0xcac4b6 : 0xd0cabd;
+  const curbHex = isStair ? 0xf6f4ee : 0xeeece4;
 
   let acc = 0;
   for (let i = 1; i < spec.points.length; i++) {
@@ -286,8 +303,8 @@ function buildRibbon(
     const b = spec.points[i];
     const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (segLen < 0.05) continue;
-    // Subdivide mountain staircases finely (~0.75m per step tread) so granite steps read realistically!
-    const steps = isStair ? Math.max(8, Math.ceil(segLen / 0.78)) : 1;
+    // Subdivide stairs finely (~0.75m) and flat ribbons near plazas (~3.5m) so plaza edges never show crossing curbs!
+    const steps = isStair ? Math.max(8, Math.ceil(segLen / 0.78)) : Math.max(1, Math.ceil(segLen / 3.5));
     const dx = (b[0] - a[0]) / segLen;
     const dz = (b[1] - a[1]) / segLen;
     const nx = -dz * half;
@@ -307,13 +324,17 @@ function buildRibbon(
       const x1 = a[0] + (b[0] - a[0]) * f1;
       const z1 = a[1] + (b[1] - a[1]) * f1;
 
+      // Suppress flat ribbon overlap inside same-level plazas so flagstones remain seamless with zero z-fighting or curbs!
+      const mx = (x0 + x1) * 0.5;
+      const mz = (z0 + z1) * 0.5;
+      const my = (y0 + y1) * 0.5;
+      const inPlaza = !isStair && insidePlaza(mx, mz, my, -0.4);
+
       const uW = spec.width * 0.28;
       if (isStair && Math.abs(y1 - y0) > 0.05) {
-        // Real discrete granite stair riser + flat tread!
         const treadY = Math.max(y0, y1);
         const lowY = Math.min(y0, y1);
         const riseFront = y1 > y0;
-        // Riser vertical face (darker AO shading)
         const rx = riseFront ? x0 : x1;
         const rz = riseFront ? z0 : z1;
         pushQuad(
@@ -327,10 +348,10 @@ function buildRibbon(
           [rx - nx, treadY, rz - nz],
           [0, 0, uW, 0, uW, 0.22, 0, 0.22],
           hex,
-          0.74,
+          0.7,
           c,
+          0.8,
         );
-        // Horizontal stone tread face
         pushQuad(
           positions,
           uvs,
@@ -345,7 +366,7 @@ function buildRibbon(
           s % 2 === 0 ? 1.0 : 0.96,
           c,
         );
-      } else {
+      } else if (!inPlaza) {
         pushQuad(
           positions,
           uvs,
@@ -362,50 +383,52 @@ function buildRibbon(
         );
       }
 
-      // Ashlar stone side retaining cheeks + carved low stone coping
-      const skirtDrop = isStair ? 2.8 : 1.45;
-      const railUp = isStair ? 0.68 : 0.12;
-      for (const side of [-1, 1]) {
-        const sx0 = x0 + nx * side;
-        const sz0 = z0 + nz * side;
-        const sx1 = x1 + nx * side;
-        const sz1 = z1 + nz * side;
-        pushQuad(
-          curbPos,
-          curbUv,
-          curbCol,
-          curbIdx,
-          [sx0, y0 - skirtDrop, sz0],
-          [sx1, y1 - skirtDrop, sz1],
-          [sx1, y1 + railUp, sz1],
-          [sx0, y0 + railUp, sz0],
-          [d0 * 0.26, 0, d1 * 0.26, 0, d1 * 0.26, 0.85, d0 * 0.26, 0.85],
-          curbHex,
-          0.92,
-          c,
-        );
-        // Stone coping cap strip
-        const inX0 = sx0 - (nx / half) * 0.26 * side;
-        const inZ0 = sz0 - (nz / half) * 0.26 * side;
-        const inX1 = sx1 - (nx / half) * 0.26 * side;
-        const inZ1 = sz1 - (nz / half) * 0.26 * side;
-        pushQuad(
-          curbPos,
-          curbUv,
-          curbCol,
-          curbIdx,
-          [inX0, y0 + railUp, inZ0],
-          [sx0, y0 + railUp, sz0],
-          [sx1, y1 + railUp, sz1],
-          [inX1, y1 + railUp, inZ1],
-          [0, d0 * 0.26, 0.16, d0 * 0.26, 0.16, d1 * 0.26, 0, d1 * 0.26],
-          0xe2ddd0,
-          1.02,
-          c,
-        );
+      // Ashlar stone side retaining cheeks + carved low stone coping (never cutting across plazas!)
+      if (!inPlaza) {
+        const skirtDrop = isStair ? 2.8 : 1.45;
+        const railUp = isStair ? 0.68 : 0.08;
+        for (const side of [-1, 1]) {
+          const sx0 = x0 + nx * side;
+          const sz0 = z0 + nz * side;
+          const sx1 = x1 + nx * side;
+          const sz1 = z1 + nz * side;
+          if (!isStair && insidePlaza((sx0 + sx1) * 0.5, (sz0 + sz1) * 0.5, my, 0.4)) continue;
+          pushQuad(
+            curbPos,
+            curbUv,
+            curbCol,
+            curbIdx,
+            [sx0, y0 - skirtDrop, sz0],
+            [sx1, y1 - skirtDrop, sz1],
+            [sx1, y1 + railUp, sz1],
+            [sx0, y0 + railUp, sz0],
+            [d0 * 0.26, 0, d1 * 0.26, 0, d1 * 0.26, 0.85, d0 * 0.26, 0.85],
+            curbHex,
+            0.66,
+            c,
+            0.96,
+          );
+          const inX0 = sx0 - (nx / half) * 0.24 * side;
+          const inZ0 = sz0 - (nz / half) * 0.24 * side;
+          const inX1 = sx1 - (nx / half) * 0.24 * side;
+          const inZ1 = sz1 - (nz / half) * 0.24 * side;
+          pushQuad(
+            curbPos,
+            curbUv,
+            curbCol,
+            curbIdx,
+            [inX0, y0 + railUp, inZ0],
+            [sx0, y0 + railUp, sz0],
+            [sx1, y1 + railUp, sz1],
+            [inX1, y1 + railUp, inZ1],
+            [0, d0 * 0.26, 0.16, d0 * 0.26, 0.16, d1 * 0.26, 0, d1 * 0.26],
+            0xf7f5ef,
+            0.98,
+            c,
+          );
+        }
       }
 
-      // Marble balustrade posts every ~4 steps on grand staircases
       if (isStair && s % 5 === 0) {
         for (const side of [-1, 1]) {
           marblePosts.push([x0 + nx * side * 0.96, y0 + 0.62, z0 + nz * side * 0.96]);
@@ -430,25 +453,33 @@ export function createPaving(tex: ImperialTextures) {
 
   const tileMap = paving(true);
   tileMap.wrapS = tileMap.wrapT = T.RepeatWrapping;
-  const roadMat = new T.MeshLambertMaterial({ map: tileMap, vertexColors: true, side: T.DoubleSide });
+  const roadMat = new T.MeshLambertMaterial({
+    map: tileMap,
+    vertexColors: true,
+    side: T.DoubleSide,
+  });
+
   const ashlarMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.ashlarMap,
-    bumpMap: tex.ashlarBump,
-    bumpScale: 0.032,
-    roughness: 0.88,
+    bumpMap: tex.ashlarMap,
+    bumpScale: 0.044,
+    roughness: 0.9,
     metalness: 0.02,
     side: T.DoubleSide,
   });
+  applyArchitecturalWeathering(ashlarMat, { waterline: true, patinaStrength: 0.16 });
+
   const marbleMat = new T.MeshStandardMaterial({
-    color: 0xf4f0e8,
+    color: 0xffffff,
     map: tex.marbleMap,
-    bumpMap: tex.marbleBump,
-    bumpScale: 0.018,
-    roughness: 0.66,
+    bumpMap: tex.marbleMap,
+    bumpScale: 0.022,
+    roughness: 0.72,
     metalness: 0.02,
     side: T.DoubleSide,
   });
+  applyArchitecturalWeathering(marbleMat, { waterline: true, patinaStrength: 0.12 });
 
   for (const spec of walkPaths) {
     if (spec.kind === "bridge") {
@@ -478,7 +509,6 @@ export function createPaving(tex: ImperialTextures) {
   curbMesh.receiveShadow = curbMesh.castShadow = true;
   group.add(curbMesh);
 
-  // Carved marble posts lining the Longevity Hill mountain staircases
   if (marblePosts.length) {
     const postGeo = new T.CylinderGeometry(0.11, 0.13, 0.56, 6);
     postGeo.translate(0, 0.24, 0);
@@ -493,19 +523,24 @@ export function createPaving(tex: ImperialTextures) {
     group.add(posts);
   }
 
-  // Flagstone imperial plazas & high mountain terraces with ashlar retaining skirts & Hanbaiyu coping rims
-  const plazaTopMat = new T.MeshLambertMaterial({ map: tileMap, color: 0xd8d2c6 });
-  const plazaWallMat = new T.MeshStandardMaterial({
-    color: 0xc2bdb2,
-    map: tex.ashlarMap,
-    bumpMap: tex.ashlarBump,
-    bumpScale: 0.032,
-    roughness: 0.88,
+  // Flagstone imperial plazas & high mountain terraces with photographic ashlar skirts & weathered granite coping rims
+  const plazaTopMat = new T.MeshLambertMaterial({
+    map: tileMap,
+    color: 0xd8d2c6,
   });
+
+  const plazaWallMat = new T.MeshStandardMaterial({
+    color: 0xffffff,
+    map: tex.ashlarMap,
+    bumpMap: tex.ashlarMap,
+    bumpScale: 0.044,
+    roughness: 0.9,
+  });
+  applyArchitecturalWeathering(plazaWallMat, { waterline: true, patinaStrength: 0.16 });
 
   for (const p of plazas) {
     const wallH = p.y > 5 ? 4.8 : 2.2;
-    const disc = new T.CylinderGeometry(1, 1.05, wallH, 32);
+    const disc = new T.CylinderGeometry(1, 1.04, wallH, 36);
     disc.scale(p.rx, 1, p.rz);
     const uv = disc.attributes.uv as T.BufferAttribute;
     const pos = disc.attributes.position as T.BufferAttribute;
@@ -518,12 +553,12 @@ export function createPaving(tex: ImperialTextures) {
       }
     }
     const m = new T.Mesh(disc, [plazaWallMat, plazaTopMat, plazaWallMat]);
-    m.position.set(p.x, p.y - wallH / 2 - 0.01, p.z);
+    m.position.set(p.x, p.y - wallH / 2 - 0.008, p.z);
     m.receiveShadow = true;
     group.add(m);
 
-    // Crisp Hanbaiyu white marble coping collar around every plaza & mountain viewing terrace
-    const ring = new T.Mesh(new T.CylinderGeometry(1.015, 1.025, 0.24, 32, 1, true), marbleMat);
+    // Subtle weathered marble coping rim around every plaza & mountain terrace
+    const ring = new T.Mesh(new T.CylinderGeometry(1.012, 1.022, 0.24, 36, 1, true), marbleMat);
     ring.scale.set(p.rx, 1, p.rz);
     ring.position.set(p.x, p.y - 0.1, p.z);
     ring.receiveShadow = true;

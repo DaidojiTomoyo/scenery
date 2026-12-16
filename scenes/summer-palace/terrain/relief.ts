@@ -42,7 +42,7 @@ function depressNearWalk(x: number, z: number, raw: number) {
   }
   for (const path of walkPaths) {
     if (path.kind === "stair") continue;
-    const margin = path.width / 2 + 5;
+    const margin = path.kind === "corridor" ? path.width / 2 + 7.2 : path.width / 2 + 5;
     const m2 = margin * margin;
     for (let i = 1; i < path.points.length; i++) {
       const { d2 } = segmentProject(x, z, path.points[i - 1], path.points[i]);

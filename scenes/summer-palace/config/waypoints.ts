@@ -10,8 +10,8 @@ const corridorAhead = polylineSample(longCorridor, 0.44).point;
 export const waypoints = {
   zhichun: {
     name: "知春亭",
-    ...lookingAt([441.5, -391.5], axis.foxiangPlinth),
-    pitch: 0.04,
+    ...lookingAt([448.5, -401.5], axis.foxiangPlinth),
+    pitch: 0.042,
     intro: "临湖石坪斜望万寿山佛香阁与西山全景",
   },
   yunhui: {
@@ -22,8 +22,8 @@ export const waypoints = {
   },
   paiyun: {
     name: "排云殿",
-    ...lookingAt([1.5, -552.0], axis.paiyunHall),
-    pitch: 0.125,
+    ...lookingAt([1.5, -556.2], axis.paiyunHall),
+    pitch: 0.135,
     intro: "汉白玉丹陛前仰观重檐黄琉璃大殿",
   },
   foxiang: {

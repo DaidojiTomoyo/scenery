@@ -283,8 +283,8 @@ export const plazas: Plaza[] = [
   { x: -6.63, z: -689, rx: 12, rz: 5.5, y: axis.zhihuiY },
   // 清晏舫临水石坪（东岸侧望石舫全景，不与船体相交）
   { x: -348, z: -518, rx: 10, rz: 7, y: shoreDeckY },
-  // 知春岛石坪
-  { x: 453, z: -384.4, rx: 16, rz: 18, y: shoreDeckY },
+  // 知春岛石坪（延展至西北临湖观景石台，可临水直望昆明湖、荷塘与万寿山全景）
+  { x: 451.5, z: -388.5, rx: 14.8, rz: 20.5, y: shoreDeckY },
 ];
 
 // Solid building cores that block walking through walls

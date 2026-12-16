@@ -27,7 +27,7 @@ export async function buildWorld(
 
   // Load real terrain DEM and photographic foliage sprig texture in parallel
   const [{ terrain, height }, sprig] = await Promise.all([
-    createTerrain(weather.hills, tex, signal),
+    createTerrain(weather.hills, tex, weather.night, signal),
     new T.TextureLoader().loadAsync(assetUrl("/lake/sprig.webp")).catch(() => undefined),
   ]);
   if (signal.aborted) {
@@ -79,7 +79,7 @@ export async function buildWorld(
     return { boat, cx, cz, r, phase };
   });
 
-  await Promise.all([weather.ready, compiled]);
+  await Promise.all([weather.ready, tex.ready, compiled]);
   signal.throwIfAborted();
 
   return {

@@ -8,7 +8,7 @@ import { assetUrl } from "@/shared/assets";
 import { bankBatch } from "@/shared/instances";
 import { randomSource } from "@/shared/random";
 import { islands, landmarks, water, type Point } from "../config/layout";
-import { enhanceImperialModel, type ImperialTextures } from "../core/materials";
+import { applyArchitecturalWeathering, enhanceImperialModel, type ImperialTextures } from "../core/materials";
 import { buildRelief, loadGrid } from "./relief";
 
 function createStoneBanks(tex: ImperialTextures) {
@@ -45,14 +45,14 @@ function createStoneBanks(tex: ImperialTextures) {
       const nx = -uz;
       const nz = ux;
 
-      // Vertical granite ashlar embankment wall with natural wet waterline darkening
+      // Vertical Beijing granite ashlar embankment wall with damp waterline darkening
       const start = positions.length / 3;
       positions.push(a[0], botY, a[1], b[0], botY, b[1], b[0], topY, b[1], a[0], topY, a[1]);
       uvs.push(dist * 0.28, 0, (dist + seg) * 0.28, 0, (dist + seg) * 0.28, 0.72, dist * 0.28, 0.72);
-      colors.push(0.46, 0.48, 0.43, 0.46, 0.48, 0.43, 0.96, 0.95, 0.92, 0.96, 0.95, 0.92);
+      colors.push(0.42, 0.46, 0.4, 0.42, 0.46, 0.4, 0.98, 0.97, 0.94, 0.98, 0.97, 0.94);
       indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
 
-      // Thick granite coping curb along the top edge (条石压顶) hiding polygon seam cleanly
+      // Thick weathered granite coping curb (条石压顶)
       const cw = copingWidth;
       const cStart = capPos.length / 3;
       const cy = topY + 0.045;
@@ -84,16 +84,23 @@ function createStoneBanks(tex: ImperialTextures) {
     }
   }
 
-  // Skip the OSM cutout of the Marble Boat hull itself so its white marble hull meets open water cleanly
+  // Skip the OSM cutout of the Marble Boat hull so its white marble hull meets open water cleanly
   const isMarbleBoatHull = (ax: number, az: number, bx: number, bz: number) => {
     const mx = (ax + bx) / 2;
     const mz = (az + bz) / 2;
     return mx > -379 && mx < -364 && mz > -550 && mz < -515;
   };
+  // Skip rigid coping inside the tight 2.8m reed creek between zhichun & zhichunWest so it reads as a natural reed-lined garden cove
+  const isZhichunCreek = (ax: number, az: number, bx: number, bz: number) => {
+    const mx = (ax + bx) / 2;
+    const mz = (az + bz) / 2;
+    return mx > 426 && mx < 439 && mz > -406 && mz < -371;
+  };
+
   addRing(water.kunmingNorth, 0.96, -1.5, 0.55, false, isMarbleBoatHull);
   addRing(water.kunmingSouth, 0.96, -1.5, 0.55);
-  addRing(islands.zhichun, 0.96, -1.5, 0.45, true);
-  addRing(islands.zhichunWest, 0.92, -1.5, 0.36);
+  addRing(islands.zhichun, 0.96, -1.5, 0.45, true, isZhichunCreek);
+  addRing(islands.zhichunWest, 0.92, -1.5, 0.34, false, isZhichunCreek);
   for (const seg of islands.westCauseway) addRing(seg, 0.95, -1.5, 0.45);
 
   const wallGeom = new T.BufferGeometry();
@@ -106,12 +113,13 @@ function createStoneBanks(tex: ImperialTextures) {
   const ashlarMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.ashlarMap,
-    bumpMap: tex.ashlarBump,
-    bumpScale: 0.036,
-    roughness: 0.88,
+    bumpMap: tex.ashlarMap,
+    bumpScale: 0.044,
+    roughness: 0.9,
     metalness: 0.02,
     side: T.DoubleSide,
   });
+  applyArchitecturalWeathering(ashlarMat, { waterline: true, patinaStrength: 0.16 });
   const wallMesh = new T.Mesh(wallGeom, ashlarMat);
   wallMesh.receiveShadow = true;
 
@@ -120,25 +128,26 @@ function createStoneBanks(tex: ImperialTextures) {
   capGeom.setAttribute("uv", new T.Float32BufferAttribute(capUv, 2));
   capGeom.setIndex(capIdx);
   capGeom.computeVertexNormals();
-  // Weathered granite embankment coping blocks (replacing thin bright paper strip)
+
   const copingMat = new T.MeshStandardMaterial({
-    color: 0xbcb7aa,
+    color: 0xffffff,
     map: tex.ashlarMap,
-    bumpMap: tex.ashlarBump,
-    bumpScale: 0.026,
-    roughness: 0.84,
+    bumpMap: tex.ashlarMap,
+    bumpScale: 0.032,
+    roughness: 0.86,
     metalness: 0.02,
     side: T.DoubleSide,
   });
+  applyArchitecturalWeathering(copingMat, { waterline: true, patinaStrength: 0.15 });
   const capMesh = new T.Mesh(capGeom, copingMat);
   capMesh.receiveShadow = true;
 
   const group = new T.Group();
   group.add(wallMesh, capMesh);
 
-  // Low Beijing stone bollards lining Zhichun Island embankment
+  // Low Beijing stone mooring bollards lining Zhichun Island embankment
   if (bollardSpots.length) {
-    const postGeo = new T.CylinderGeometry(0.11, 0.13, 0.74, 8);
+    const postGeo = new T.CylinderGeometry(0.11, 0.135, 0.74, 8);
     postGeo.translate(0, 0.37, 0);
     const posts = new T.InstancedMesh(postGeo, copingMat, bollardSpots.length);
     const dummy = new T.Object3D();
@@ -151,7 +160,7 @@ function createStoneBanks(tex: ImperialTextures) {
     group.add(posts);
   }
 
-  // Crisp, fine-grained turf caps for islands (UV scale 0.44 matches Dongqian's close-up blade sharpness!)
+  // Crisp, fine-grained turf caps for islands
   const turfMat = turf();
   turfMat.map!.wrapS = turfMat.map!.wrapT = T.RepeatWrapping;
   for (const ring of [islands.zhichun, islands.zhichunWest, ...islands.westCauseway]) {
@@ -181,7 +190,7 @@ function createStoneBanks(tex: ImperialTextures) {
     group.add(cap);
   }
 
-  // Natural shoreline boulder riprap & swaying lakeside sedge/reeds softening all island edges
+  // Natural shoreline boulders & dense swaying lakeside reeds/sedge softening all island rims & Zhichun creek
   const rocks = bankBatch();
   const reeds = bankBatch();
   const dummy = new T.Object3D();
@@ -197,24 +206,25 @@ function createStoneBanks(tex: ImperialTextures) {
       const uz = (b[1] - a[1]) / len;
       const turn = Math.atan2(ux, uz);
       for (let d = 0; d < len; d += stepDist) {
-        const x = a[0] + ux * d + (rand() - 0.5) * 0.8;
-        const z = a[1] + uz * d + (rand() - 0.5) * 0.8;
-        // Lakeside boulder nestled at waterline
-        dummy.position.set(x, 0.12 + rand() * 0.34, z);
-        dummy.rotation.set(rand() * 0.45, turn + rand() * 1.4, rand() * 0.35);
+        const x = a[0] + ux * d + (rand() - 0.5) * 0.7;
+        const z = a[1] + uz * d + (rand() - 0.5) * 0.7;
+        // Skip rocks along the clean granite north-west viewing rim of Zhichun
+        if (x > 437 && x < 452 && z < -405) continue;
+
+        dummy.position.set(x, 0.08 + rand() * 0.26, z);
+        dummy.rotation.set(rand() * 0.4, turn + rand() * 1.4, rand() * 0.35);
         dummy.scale.set(
-          (0.65 + rand() * 0.95) * rockScale,
-          (0.4 + rand() * 0.48) * rockScale,
-          (0.65 + rand() * 0.85) * rockScale,
+          (0.55 + rand() * 0.8) * rockScale,
+          (0.32 + rand() * 0.38) * rockScale,
+          (0.55 + rand() * 0.75) * rockScale,
         );
         dummy.updateMatrix();
-        rocks.push(dummy.matrix, tint.setScalar(0.56 + rand() * 0.46));
+        rocks.push(dummy.matrix, tint.setScalar(0.54 + rand() * 0.42));
 
-        // Clusters of tall lakeside sedge & reeds breaking the horizontal water seam
         if (rand() < reedChance) {
-          dummy.position.set(x + (rand() - 0.5) * 0.9, 0.56 + rand() * 0.16, z + (rand() - 0.5) * 0.9);
+          dummy.position.set(x + (rand() - 0.5) * 0.9, 0.56 + rand() * 0.18, z + (rand() - 0.5) * 0.9);
           dummy.rotation.set(0, turn + (rand() - 0.5) * 1.8, 0);
-          dummy.scale.set(1.35 + rand() * 1.15, 0.65 + rand() * 0.72, 1);
+          dummy.scale.set(1.4 + rand() * 1.2, 0.75 + rand() * 0.82, 1);
           dummy.updateMatrix();
           reeds.push(dummy.matrix, tint.setScalar(0.76 + rand() * 0.42));
         }
@@ -222,9 +232,20 @@ function createStoneBanks(tex: ImperialTextures) {
     }
   }
 
-  dressShore(islands.zhichun, 1.9, 0.86, 1.05);
-  dressShore(islands.zhichunWest, 1.4, 0.94, 1.12);
-  for (const seg of islands.westCauseway) dressShore(seg, 6.0, 0.65, 0.95);
+  dressShore(islands.zhichun, 2.0, 0.9, 0.9);
+  dressShore(islands.zhichunWest, 1.35, 0.96, 0.92);
+  for (const seg of islands.westCauseway) dressShore(seg, 6.0, 0.65, 0.92);
+
+  // Fill the narrow reed creek between zhichun & zhichunWest with lush overlapping water reeds
+  for (let i = 0; i < 42; i++) {
+    const cx = 429.5 + rand() * 6.5;
+    const cz = -404 + rand() * 30;
+    dummy.position.set(cx, 0.52 + rand() * 0.2, cz);
+    dummy.rotation.set(0, rand() * Math.PI, 0);
+    dummy.scale.set(1.6 + rand() * 1.4, 0.9 + rand() * 0.85, 1);
+    dummy.updateMatrix();
+    reeds.push(dummy.matrix, tint.setScalar(0.72 + rand() * 0.4));
+  }
 
   const rockMat = bankStone(rand);
   const reedMat = new T.MeshLambertMaterial({
@@ -240,7 +261,12 @@ function createStoneBanks(tex: ImperialTextures) {
   return group;
 }
 
-export async function createTerrain(environment: Environment, tex: ImperialTextures, signal: AbortSignal) {
+export async function createTerrain(
+  environment: Environment,
+  tex: ImperialTextures,
+  night: { value: number },
+  signal: AbortSignal,
+) {
   const data = await loadGrid(signal);
   signal.throwIfAborted();
   const { patches, height, sampleRaw } = buildRelief(data);
@@ -249,7 +275,14 @@ export async function createTerrain(environment: Environment, tex: ImperialTextu
   for (const patch of patches) terrain.add(new T.Mesh(patch, surface));
 
   if (data) {
-    const stand = ridgeForest(height, randomSource(816), [-3200, -2400, 1200, 1000]);
+    // Distant ridge silhouette trees ONLY on Jade Spring Hill & Western Hills —
+    // EXCLUDE Longevity Hill so pale far-field ridge billboards NEVER poke through our near-field pine Grove!
+    const stand = ridgeForest(
+      height,
+      randomSource(816),
+      [-3200, -2400, 1200, 1000],
+      (x, z) => x > -560 && x < 640 && z > -1100 && z < -420,
+    );
     const crown = forestMaterial(environment, "crest");
     crown.side = T.DoubleSide;
     terrain.add(new T.Mesh(stand, crown));
@@ -260,11 +293,11 @@ export async function createTerrain(environment: Environment, tex: ImperialTextu
   // Borrowed-scenery landmark: Yufeng Pagoda atop Jade Spring Hill (玉泉山玉峰塔)
   void import("three/addons/loaders/GLTFLoader.js")
     .then(async ({ GLTFLoader }) => {
-      const res = await fetch(assetUrl("/summer-palace/models/yufeng-pagoda.glb?v=2"), { signal });
+      const res = await fetch(assetUrl("/summer-palace/models/yufeng-pagoda.glb?v=3"), { signal });
       if (!res.ok) return;
       const { scene } = await new GLTFLoader().parseAsync(await res.arrayBuffer(), "");
       signal.throwIfAborted();
-      enhanceImperialModel(scene, tex, []);
+      enhanceImperialModel(scene, tex, night);
       const [yx, yz] = landmarks.yufengPagoda;
       const peakY = Math.max(85, sampleRaw(yx, yz) - 1.5);
       scene.position.set(yx, peakY, yz);

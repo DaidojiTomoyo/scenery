@@ -89,18 +89,19 @@ function createImperialTrees(
   // 1. High-detail 3D foreground trees with real twisting trunks, bark bump, Taihu rockery, & sprig foliage (auto LOD)
   const bed = treeBeds(group, mobile, sprig);
   const heroTrees: [number, number, number, number, number, boolean, -1 | 1, boolean][] = [
-    // Zhichun Island foreground (right-side framing ancient tree; keep west horizon completely open for Jade Spring Hill!)
-    [438, shoreDeckY - 0.12, -400, 0.9, 1102, false, 1, true],
+    // Zhichun Island foreground (right-side ancient lakeside tree framing northwest granite terrace; keep west horizon completely open for Jade Spring Hill!)
+    [445.0, shoreDeckY - 0.12, -410.2, 0.94, 1102, false, -1, true],
     [465, shoreDeckY - 0.12, -372, 0.94, 1103, false, -1, true],
     [464, shoreDeckY - 0.12, -396, 0.86, 1104, false, 1, false],
-    // Yunhui Arch & Paiyun Gate plaza flanking ancient scholar trees & pines
-    [-11, shoreDeckY - 0.08, -482, 1.08, 1105, false, -1, true],
-    [27, shoreDeckY - 0.08, -486, 1.02, 1106, false, 1, true],
-    [-14, 3.2, -522, 1.1, 1107, false, -1, false],
-    [24, 3.2, -524, 1.05, 1108, false, 1, false],
-    // Paiyun Hall forecourt ancient cypress guardians
-    [-23, axis.paiyunY - 0.15, -552, 1.15, 1109, false, -1, true],
-    [24, axis.paiyunY - 0.15, -552, 1.12, 1110, false, 1, true],
+    [438.5, shoreDeckY - 0.12, -394.5, 0.82, 1119, false, 1, true],
+    // Yunhui Arch & Paiyun Gate plaza flanking ancient scholar trees & pines (keep Paiyun Gate opening completely clear!)
+    [-14, shoreDeckY - 0.08, -482, 1.08, 1105, false, -1, true],
+    [29, shoreDeckY - 0.08, -486, 1.02, 1106, false, 1, true],
+    [-19, 3.2, -522, 1.1, 1107, false, -1, false],
+    [29, 3.2, -524, 1.05, 1108, false, 1, false],
+    // Paiyun Hall forecourt ancient cypress guardians (flanking side halls)
+    [-23, axis.paiyunY - 0.15, -547, 1.15, 1109, false, -1, true],
+    [24, axis.paiyunY - 0.15, -547, 1.12, 1110, false, 1, true],
     // Foxiang Ge high terrace flanking pines
     [-26, axis.foxiangTerraceY - 1.2, -642, 0.95, 1111, true, -1, true],
     [14, axis.foxiangTerraceY - 1.2, -642, 0.98, 1112, true, 1, true],
@@ -152,55 +153,63 @@ function createImperialTrees(
   const pineTints = [0x9bb593, 0xa8c29d, 0x8ea987, 0xb5caa4];
   const leafyTints = [0xc2dc9f, 0xd1e2a7, 0xb5cf96, 0xd8dea2];
 
-  // Dense ancient cypress & pine mantle across Longevity Hill (万寿山古柏苍松)
-  const hillCount = mobile ? 420 : 780;
+  // Dense unbroken ancient cypress & pine mantle across Longevity Hill (万寿山古柏苍松)
+  const hillCount = mobile ? 780 : 1650;
   for (let i = 0; i < hillCount; i++) {
-    const x = -430 + rand() * 960;
-    const z = -518 - rand() * 340;
-    // Keep the central imperial axial corridor open so Paiyun Hall & Foxiang Ge citadel shine across Kunming Lake
-    if (Math.abs(x + 2) < 28 && z > -662 && z < -485) continue;
-    if (Math.abs(x + 6) < 20 && z > -708 && z <= -662) continue;
+    const x = -460 + rand() * 1000;
+    const z = -512 - rand() * 365;
+    // Keep the central imperial axial corridor open so Paiyun Hall, side halls & Foxiang Ge citadel shine across Kunming Lake
+    if (Math.abs(x + 1) < 34 && z > -602 && z < -485) continue;
+    if (Math.abs(x + 5) < 26 && z > -664 && z <= -602) continue;
+    if (Math.abs(x + 6) < 18 && z > -708 && z <= -664) continue;
     const y = heightAt(x, z);
-    if (y < 1.3) continue;
-    const isPine = rand() < 0.68;
-    const w = (isPine ? 13 : 15) + rand() * 11;
-    const h = (isPine ? 16 : 14) + rand() * 11;
+    if (y < 1.2) continue;
+    const isPine = rand() < 0.72;
+    const w = (isPine ? 15 : 17) + rand() * 12;
+    const h = (isPine ? 17 : 15) + rand() * 12;
     const tint = isPine
       ? pineTints[Math.floor(rand() * pineTints.length)]
       : leafyTints[Math.floor(rand() * leafyTints.length)];
     grove.add(x, y, z, w, h, tint, isPine, true);
   }
 
-  // Lush hillside garden shrubbery & weathered mountain boulders immediately bordering the north flank of the Long Corridor
+  // Lush hillside garden shrubbery & weathered Taihu boulders crowning the top of the Long Corridor north granite retaining wall
+  // (Kept cleanly 7.5m+ behind the corridor centerline so ZERO leaves or rocks ever clip through the masonry into the walkway!)
   const corridorRocks = bankBatch();
   const rDummy = new T.Object3D();
   const rTint = new T.Color();
-  for (let frac = 0.02; frac <= 0.98; frac += 0.014) {
-    if (frac > 0.41 && frac < 0.52) continue; // Paiyun Gate axial opening
+  for (let frac = 0.015; frac <= 0.985; frac += 0.009) {
+    if (frac > 0.39 && frac < 0.54) continue; // Paiyun Gate axial opening
     const { point } = polylineSample(longCorridor, frac);
-    // Low layered shrubs right beside corridor columns (3.8m..7m north) hiding bare slope
-    const sx = point[0] + (rand() - 0.5) * 4;
-    const sz = point[1] - 4.2 - rand() * 3.8;
-    const sy = Math.max(shoreDeckY - 0.15, heightAt(sx, sz) - 0.25);
-    grove.add(sx, sy, sz, 5.5 + rand() * 3.8, 3.8 + rand() * 3.2, leafyTints[Math.floor(rand() * 4)], false, true);
-    // Taller cypress & broadleaf backdrop behind the shrubs
-    if (rand() < 0.55) {
-      const gx = point[0] + (rand() - 0.5) * 8;
-      const gz = point[1] - 10 - rand() * 12;
-      const gy = Math.max(shoreDeckY, heightAt(gx, gz));
-      grove.add(gx, gy, gz, 13 + rand() * 6, 13 + rand() * 6, pineTints[Math.floor(rand() * 4)], rand() < 0.6, true);
-    }
-    // Natural Taihu / mountain rock outcrops bordering the corridor slope
+    // Dense layered shrubs crowning the retaining wall top (7.6m..12.2m north, safely behind the 3.4m wall!)
+    const sx = point[0] + (rand() - 0.5) * 3.5;
+    const sz = point[1] - 7.6 - rand() * 4.6;
+    const sy = Math.max(shoreDeckY + 2.85, heightAt(sx, sz) - 0.15);
+    grove.add(sx, sy, sz, 6.2 + rand() * 3.8, 4.8 + rand() * 3.6, leafyTints[Math.floor(rand() * 4)], rand() < 0.25, true);
+    // Taller cypress & pine backdrop rising right behind the shrubs
     if (rand() < 0.72) {
-      const rx = point[0] + (rand() - 0.5) * 3.5;
-      const rz = point[1] - 3.6 - rand() * 3.4;
-      const ry = Math.max(shoreDeckY - 0.1, heightAt(rx, rz) - 0.15);
+      const gx = point[0] + (rand() - 0.5) * 7;
+      const gz = point[1] - 12.5 - rand() * 13;
+      const gy = Math.max(shoreDeckY + 2.2, heightAt(gx, gz));
+      grove.add(gx, gy, gz, 14 + rand() * 7, 15 + rand() * 7, pineTints[Math.floor(rand() * 4)], rand() < 0.68, true);
+    }
+    // Natural Taihu / mountain rock outcrops resting atop the retaining wall ledge (5.8m..8.8m north)
+    if (rand() < 0.72) {
+      const rx = point[0] + (rand() - 0.5) * 3.2;
+      const rz = point[1] - 5.8 - rand() * 3.0;
+      const ry = Math.max(shoreDeckY + 2.9, heightAt(rx, rz) - 0.15);
       rDummy.position.set(rx, ry + 0.35, rz);
       rDummy.rotation.set(rand() * 0.4, rand() * Math.PI * 2, rand() * 0.4);
-      rDummy.scale.set(1.1 + rand() * 1.4, 0.75 + rand() * 0.9, 1.0 + rand() * 1.2);
+      rDummy.scale.set(1.0 + rand() * 1.1, 0.7 + rand() * 0.8, 0.9 + rand() * 1.0);
       rDummy.updateMatrix();
-      corridorRocks.push(rDummy.matrix, rTint.setScalar(0.58 + rand() * 0.38));
+      corridorRocks.push(rDummy.matrix, rTint.setScalar(0.56 + rand() * 0.36));
     }
+  }
+  // Lush lakeside shrubs & rocks softening the bank behind Marble Boat stern/north shore
+  for (let i = 0; i < 8; i++) {
+    const mx = -366 + i * 3.2 + (rand() - 0.5) * 2;
+    const mz = -552 - rand() * 6;
+    grove.add(mx, shoreDeckY - 0.1, mz, 6 + rand() * 4, 5 + rand() * 3.5, leafyTints[i % 4], i % 3 === 0, true);
   }
   const cRockMesh = corridorRocks.mesh(rockGeometry(8, 6), bankStone(rand));
   cRockMesh.castShadow = cRockMesh.receiveShadow = true;
@@ -221,10 +230,12 @@ function createImperialTrees(
       false,
     );
   }
+  // Continuous misty willow tree line along the distant West Causeway (西堤六桥烟柳)
   for (const ring of islands.westCauseway) {
-    for (let i = 0; i < ring.length; i += 3) {
+    for (let i = 0; i < ring.length; i++) {
       const [px, pz] = ring[i];
-      grove.add(px, shoreDeckY - 0.15, pz, 13 + rand() * 8, 12.5 + rand() * 7, leafyTints[i % 4], i % 3 === 0, false);
+      if (i > 0 && Math.hypot(px - ring[i - 1][0], pz - ring[i - 1][1]) < 10) continue;
+      grove.add(px, shoreDeckY - 0.15, pz, 9.5 + rand() * 5, 9 + rand() * 4.5, leafyTints[i % 4], i % 4 === 0, false);
     }
   }
   for (let i = 1; i < eastShorePath.length; i++) {
@@ -302,20 +313,19 @@ export async function createCoreLandmarks(
   group.add(createImperialTrees(environment, heightAt, sprig, mobile));
   group.add(createKunmingLotus(clock, lotusMap, mobile));
 
-  const glowMaterials: T.MeshStandardMaterial[] = [];
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const loader = new GLTFLoader();
 
   await Promise.all(
     phase1Models.map(async (spec) => {
       try {
-        const res = await fetch(assetUrl(`/summer-palace/models/${spec.file}?v=2`), { signal });
+        const res = await fetch(assetUrl(`/summer-palace/models/${spec.file}?v=4`), { signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const { scene } = await loader.parseAsync(await res.arrayBuffer(), "");
         signal.throwIfAborted();
         scene.position.set(...spec.position);
         scene.rotation.y = spec.rotationY;
-        enhanceImperialModel(scene, tex, glowMaterials);
+        enhanceImperialModel(scene, tex, night, { isMarbleBoat: spec.file === "marble-boat.glb" });
         group.add(scene);
       } catch (error) {
         if (!signal.aborted) console.warn("颐和园地标模型加载失败", spec.file, error);
@@ -324,10 +334,8 @@ export async function createCoreLandmarks(
   );
 
   function updateNight() {
-    const k = 0.28 + night.value * 2.25;
-    for (const mat of glowMaterials) mat.emissiveIntensity = k;
+    // Architectural day/night window bloom is driven live on GPU via shared `night` uniform.
   }
-  updateNight();
 
   return { group, updateNight };
 }
