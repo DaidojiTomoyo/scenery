@@ -1,0 +1,9 @@
+西湖漫游 · 山地数据说明
+
+produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+数据来源：https://registry.opendata.aws/copernicus-dem/
+产品与许可：https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+高程原始文件：https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N30_00_E120_00_DEM/Copernicus_DSM_COG_10_N30_00_E120_00_DEM.tif
+
+本场景对地表高程做了局部配准、重采样、削峰和量化，压低了部分城市建筑，按模拟岸线和游览步道修改了近岸与山顶的地形。步道、植被、塔基与观景台为美术重建，不能用作导航。

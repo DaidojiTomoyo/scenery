@@ -1,69 +1,243 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Brand, Icon } from "@/components/icons";
+import { Joystick } from "@/components/joystick";
+import { TourDialog } from "@/components/tour-dialog";
+import { moods, TourNavigation, TourToolbar } from "@/components/tour-hud";
+import { lakesideAudio } from "@/engine/audio/sound";
+import type { startLake } from "@/scenes/west-lake";
+import {
+  homeId,
+  region,
+  waypointFromName,
+  type RegionId,
+  type WaypointId,
+} from "@/scenes/west-lake/config/waypoints";
+
+type Panel = "time" | "map" | "help" | null;
 
 export default function Home() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<ReturnType<typeof startLake> | null>(null);
+  const sound = useRef<ReturnType<typeof lakesideAudio> | null>(null);
+  const dial = useRef<SVGGElement>(null);
+  const marker = useRef<SVGGElement>(null);
+  const pose = useRef({ x: 0, z: 0, yaw: 0 });
+  const [status, setStatus] = useState<"loading" | "ready" | "lost">("loading");
+  const [panel, setPanel] = useState<Panel>(null);
+  const [immersive, setImmersive] = useState(false);
+  const [full, setFull] = useState(false);
+  const [audio, setAudio] = useState(false);
+  const [time, setTime] = useState(0);
+  const [point, setPoint] = useState<RegionId>(homeId);
+  const [travelling, setTravelling] = useState<WaypointId | null>(null);
+  const [hint, setHint] = useState(true);
+  const [sailing, setSailing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let location: RegionId = homeId;
+    let moved = false;
+    function lost() {
+      engine.current?.dispose();
+      engine.current = null;
+      sound.current?.dispose();
+      sound.current = null;
+      setStatus("lost");
+    }
+    import("@/scenes/west-lake")
+      .then(async ({ startLake }) => {
+        if (cancelled) return;
+        const query = new URLSearchParams(window.location.search);
+        const start = waypointFromName(query.get("place"));
+        const mood = Math.max(
+          0,
+          moods.findIndex(({ name }) => name === query.get("time")),
+        );
+        engine.current = startLake(
+          canvas.current!,
+          (x, z, yaw) => {
+            const current = region(x, z);
+            if (location !== current) {
+              location = current;
+              setPoint(location);
+            }
+            if (dial.current && yaw !== pose.current.yaw) dial.current.style.transform = `rotate(${yaw}rad)`;
+            pose.current.x = x;
+            pose.current.z = z;
+            pose.current.yaw = yaw;
+          },
+          () => {
+            if (!moved) {
+              setHint(false);
+              moved = true;
+            }
+          },
+          lost,
+          setSailing,
+          start,
+          mood,
+        );
+        await engine.current.ready;
+        if (!cancelled) {
+          setTime(mood);
+          setStatus("ready");
+        }
+      })
+      .catch((error) => {
+        if (cancelled || error?.name === "AbortError") return;
+        console.error("场景初始化失败", error);
+        lost();
+      });
+    const fullscreen = () => setFull(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", fullscreen);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("fullscreenchange", fullscreen);
+      engine.current?.dispose();
+      sound.current?.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    const modal = panel === "map" || panel === "help";
+    engine.current?.pauseInput(!!panel, modal);
+    const { x, z, yaw } = pose.current;
+    if (dial.current) dial.current.style.transform = `rotate(${yaw}rad)`;
+    if (marker.current) marker.current.style.transform = `translate(${x}px,${z}px) rotate(${-yaw}rad)`;
+    function keys(e: KeyboardEvent) {
+      if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
+      if (e.code === "Escape") {
+        closePanel();
+        setImmersive(false);
+      }
+      if (!panel && status === "ready") {
+        if (e.code === "KeyH") setImmersive((v) => !v);
+        if (e.code === "KeyB") engine.current?.toggleBoat();
+        if (e.code === "KeyM") setPanel("map");
+        if (e.code === "KeyR") engine.current?.teleport(homeId);
+      } else if (panel === "map" && e.code === "KeyM") closePanel();
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [panel, status]);
+
+  useEffect(() => {
+    if (panel !== "map" || travelling === null) return;
+    let active = true;
+    void engine.current?.prepare(travelling).then(() => {
+      if (!active) return;
+      engine.current?.teleport(travelling);
+      setTravelling(null);
+      setPanel(null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [panel, travelling]);
+
+  function closePanel() {
+    setTravelling(null);
+    setPanel(null);
+  }
+
+  function selectTime(index: number) {
+    const { icon } = moods[index];
+    engine.current?.setMood(index);
+    sound.current?.setWeather(icon === "moon", icon === "rain");
+    setTime(index);
+    setPanel(null);
+  }
+
+  function toggleSound() {
+    sound.current ??= lakesideAudio();
+    const { icon } = moods[time];
+    sound.current.setWeather(icon === "moon", icon === "rain");
+    sound.current.play(!audio);
+    setAudio(!audio);
+  }
+
+  async function toggleFull() {
+    if (!document.fullscreenEnabled) {
+      setImmersive(true);
+      return;
+    }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setImmersive(true);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className={immersive ? "immersive" : ""}>
+      <canvas ref={canvas} aria-label="西湖三维场景，拖动环视，使用 WASD 移动，B 泛舟或上岸" />
+      <div className="vignette" />
+      {status !== "ready" ? (
+        <div className="splash" role="status">
+          <Brand />
+          {status === "loading" ? (
+            <>
+              <div className="loading" />
+              <p>正在铺开湖光山色</p>
+            </>
+          ) : (
+            <>
+              <p>无法显示三维场景，请确认浏览器已启用 WebGL 2 和硬件加速。</p>
+              <button onClick={() => location.reload()}>重新载入</button>
+            </>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      ) : (
+        <>
+          <TourToolbar
+            sailing={sailing}
+            audio={audio}
+            full={full}
+            time={time}
+            timeOpen={panel === "time"}
+            toggleBoat={() => engine.current?.toggleBoat()}
+            toggleSound={toggleSound}
+            toggleFull={toggleFull}
+            hide={() => setImmersive(true)}
+            toggleTime={() => setPanel(panel === "time" ? null : "time")}
+            selectTime={selectTime}
+          />
+          <TourNavigation
+            dial={dial}
+            point={point}
+            sailing={sailing}
+            hint={hint}
+            openMap={() => setPanel("map")}
+            openHelp={() => setPanel("help")}
+          />
+          <Joystick
+            move={(x, y) => {
+              engine.current?.joystick(x, y);
+              setHint(false);
+            }}
+          />
+          {immersive && (
+            <button
+              className="round glass restore"
+              aria-label="显示界面 (H)"
+              onClick={() => setImmersive(false)}
+            >
+              <Icon name="eye" />
+            </button>
+          )}
+          <TourDialog
+            panel={panel === "time" ? null : panel}
+            marker={marker}
+            current={sailing ? null : point}
+            travelling={travelling}
+            visit={setTravelling}
+            close={closePanel}
+          />
+        </>
+      )}
+    </main>
   );
 }
