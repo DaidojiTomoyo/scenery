@@ -1,5 +1,4 @@
 import * as T from "three";
-import { paving } from "@/models/materials/paving";
 import { corridorPavilions, longCorridor, shoreDeckY } from "../config/layout";
 import { applyArchitecturalWeathering, type ImperialTextures } from "./materials";
 
@@ -42,10 +41,10 @@ function pushQuad(
 }
 
 /**
- * Build an authentic upturned double-eave octagonal Qing lakeside pavilion
- * (留佳亭、寄澜亭、秋水亭、清遥亭) using photographic PBR tile, marble, and Suzhou frieze textures.
+ * Upturned double-eave octagonal Qing lakeside pavilion (留佳、寄澜、秋水、清遥)
+ * with full Poly Haven photogrammetry normal/roughness maps and real Summer Palace Suzhou paintings.
  */
-function buildOctagonalPavilion(tex: ImperialTextures) {
+function buildOctagonalPavilion(tex: ImperialTextures, paintIdx: number) {
   const group = new T.Group();
   const c = new T.Color();
   const rot = Math.PI / 8;
@@ -53,9 +52,10 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
   const marbleMat = new T.MeshStandardMaterial({
     color: 0xffffff,
     map: tex.marbleMap,
-    bumpMap: tex.marbleMap,
-    bumpScale: 0.022,
-    roughness: 0.72,
+    normalMap: tex.marbleNormal,
+    normalScale: new T.Vector2(0.65, 0.65),
+    roughnessMap: tex.marbleRough,
+    roughness: 0.78,
     metalness: 0.02,
   });
   applyArchitecturalWeathering(marbleMat, { waterline: true, patinaStrength: 0.13 });
@@ -63,20 +63,21 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
   const redMat = new T.MeshStandardMaterial({
     color: 0x9b281e,
     map: tex.timberMap,
-    bumpMap: tex.timberMap,
-    bumpScale: 0.014,
-    roughness: 0.56,
+    normalMap: tex.timberNormal,
+    normalScale: new T.Vector2(0.55, 0.55),
+    roughnessMap: tex.timberRough,
+    roughness: 0.68,
     metalness: 0.04,
   });
   applyArchitecturalWeathering(redMat, { waterline: false, patinaStrength: 0.08 });
 
   const paintMat = new T.MeshStandardMaterial({
     color: 0xffffff,
-    map: tex.suzhouMap,
-    bumpMap: tex.suzhouMap,
-    bumpScale: 0.01,
-    roughness: 0.64,
-    metalness: 0.06,
+    map: paintIdx % 2 === 0 ? tex.suzhouReal1 : tex.suzhouReal2,
+    normalMap: tex.timberNormal,
+    normalScale: new T.Vector2(0.28, 0.28),
+    roughness: 0.66,
+    metalness: 0.05,
     side: T.DoubleSide,
   });
   applyArchitecturalWeathering(paintMat, { waterline: false, patinaStrength: 0.08 });
@@ -84,9 +85,10 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
   const greyRoofMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.glazedGrey,
-    bumpMap: tex.glazedGrey,
-    bumpScale: 0.052,
-    roughness: 0.72,
+    normalMap: tex.tileNormal,
+    normalScale: new T.Vector2(0.85, 0.85),
+    roughnessMap: tex.tileRough,
+    roughness: 0.82,
     metalness: 0.03,
     side: T.DoubleSide,
   });
@@ -95,17 +97,17 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
   const greenTrimMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.glazedGreen,
-    bumpMap: tex.glazedGreen,
-    bumpScale: 0.042,
-    roughness: 0.28,
+    normalMap: tex.tileNormal,
+    normalScale: new T.Vector2(0.7, 0.7),
+    roughnessMap: tex.tileRough,
+    roughness: 0.42,
     metalness: 0.08,
     side: T.DoubleSide,
   });
   applyArchitecturalWeathering(greenTrimMat, { waterline: false, patinaStrength: 0.09 });
 
-  const goldMat = new T.MeshStandardMaterial({ color: 0xe6b94e, roughness: 0.26, metalness: 0.8 });
+  const goldMat = new T.MeshStandardMaterial({ color: 0xe6b94e, roughness: 0.24, metalness: 0.84 });
 
-  // Octagonal marble podium embedded cleanly below deck
   const plinth = new T.Mesh(new T.CylinderGeometry(4.7, 5.05, 1.35, 8), marbleMat);
   plinth.position.y = -0.42;
   plinth.rotation.y = rot;
@@ -118,25 +120,21 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
   floorCap.receiveShadow = true;
   group.add(floorCap);
 
-  // 8 crimson perimeter columns on Hanbaiyu drum bases
   const colR = 3.95;
   const colH = 4.25;
   for (let k = 0; k < 8; k++) {
     const a = rot + (k * TAU) / 8;
     const x = Math.cos(a) * colR;
     const z = Math.sin(a) * colR;
-
-    const drum = new T.Mesh(new T.CylinderGeometry(0.24, 0.3, 0.24, 8), marbleMat);
+    const drum = new T.Mesh(new T.CylinderGeometry(0.24, 0.3, 0.26, 10), marbleMat);
     drum.position.set(x, 0.38, z);
     group.add(drum);
-
-    const post = new T.Mesh(new T.CylinderGeometry(0.165, 0.18, colH, 10), redMat);
+    const post = new T.Mesh(new T.CylinderGeometry(0.165, 0.18, colH, 12), redMat);
     post.position.set(x, 0.45 + colH / 2, z);
     post.castShadow = post.receiveShadow = true;
     group.add(post);
   }
 
-  // Painted Suzhou octagonal architrave frieze (lower & upper clerestory)
   const lowerFrieze = new T.Mesh(new T.CylinderGeometry(colR + 0.12, colR + 0.12, 0.68, 8, 1, true), paintMat);
   lowerFrieze.position.y = 0.45 + colH - 0.32;
   lowerFrieze.rotation.y = rot;
@@ -147,7 +145,6 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
   upperFrieze.rotation.y = rot;
   group.add(upperFrieze);
 
-  // True concave upturned double-eave octagonal roofs (neutral white vertex colors so photo albedo shines!)
   function buildTier(y0: number, inner: number, outer: number, rise: number, sweep: number, rows: number) {
     const gPos: number[] = [],
       gUv: number[] = [],
@@ -157,7 +154,7 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
       tUv: number[] = [],
       tCol: number[] = [],
       tIdx: number[] = [];
-    const cols = 8;
+    const cols = 10;
     const slopeLen = Math.hypot(outer - inner, rise);
     const arcU = ((inner + outer) * Math.PI) / 8 * 0.34;
     const slopeV = slopeLen * 0.34;
@@ -165,10 +162,10 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
     for (let f = 0; f < 8; f++) {
       const a = rot + (f * TAU) / 8;
       const b = rot + ((f + 1) * TAU) / 8;
-      const surf = (t: number, s: number): [number, number, number] => {
+      const surf = (t: number, s: number, lift = 0): [number, number, number] => {
         const corner = (2 * s - 1) ** 4;
         const r = inner + (outer - inner) * t + 0.2 * corner * t ** 3.2;
-        const h = y0 + rise * (1 - t) ** 1.7 + sweep * corner * t ** 2.6;
+        const h = y0 + rise * (1 - t) ** 1.7 + sweep * corner * t ** 2.6 + lift;
         const ax = Math.cos(a) * r,
           az = Math.sin(a) * r;
         const bx = Math.cos(b) * r,
@@ -179,16 +176,17 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
         const t0 = i / rows,
           t1 = (i + 1) / rows;
         const isTrim = i === rows - 1;
-        // Subtle vertical roof weathering & under-ridge AO
         const ao0 = 0.94 + 0.08 * (1 - t0);
         const ao1 = 0.88 + 0.1 * (1 - t1);
         for (let j = 0; j < cols; j++) {
           const s0 = j / cols,
             s1 = (j + 1) / cols;
-          const p = surf(t0, s0),
-            q = surf(t1, s0),
-            r = surf(t1, s1),
-            u = surf(t0, s1);
+          const rib0 = j % 2 === 0 ? 0.04 : -0.01;
+          const rib1 = (j + 1) % 2 === 0 ? 0.04 : -0.01;
+          const p = surf(t0, s0, rib0),
+            q = surf(t1, s0, rib0),
+            r = surf(t1, s1, rib1),
+            u = surf(t0, s1, rib1);
           const uvs: [number, number, number, number, number, number, number, number] = [
             s0 * arcU,
             t0 * slopeV,
@@ -202,17 +200,13 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
           if (isTrim) {
             pushQuad(tPos, tUv, tCol, tIdx, p, q, r, u, uvs, 0xffffff, ao0, c, ao1);
           } else {
-            pushQuad(gPos, gUv, gCol, gIdx, p, q, r, u, uvs, j % 2 ? 0xfbfaf7 : 0xf2f1ee, ao0, c, ao1);
+            pushQuad(gPos, gUv, gCol, gIdx, p, q, r, u, uvs, j % 2 ? 0xfbfaf7 : 0xf0efec, ao0, c, ao1);
           }
         }
       }
-      // Corner hip ridge rib
-      const pTop = surf(0, 0);
-      const pBot = surf(1, 0);
-      const dx = pBot[0] - pTop[0],
-        dy = pBot[1] - pTop[1],
-        dz = pBot[2] - pTop[2];
-      const len = Math.hypot(dx, dy, dz);
+      const pTop = surf(0, 0, 0.08);
+      const pBot = surf(1, 0, 0.08);
+      const len = Math.hypot(pBot[0] - pTop[0], pBot[1] - pTop[1], pBot[2] - pTop[2]);
       const rib = new T.Mesh(new T.BoxGeometry(0.16, 0.18, len + 0.3), greenTrimMat);
       rib.position.set((pTop[0] + pBot[0]) / 2, (pTop[1] + pBot[1]) / 2 + 0.08, (pTop[2] + pBot[2]) / 2);
       rib.lookAt(pBot[0], pBot[1] + 0.08, pBot[2]);
@@ -239,7 +233,6 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
   buildTier(4.65, 2.55, 6.25, 1.75, 0.72, 4);
   buildTier(7.35, 0.16, 4.45, 3.05, 0.85, 5);
 
-  // Turned gilded bronze finial (宝顶)
   const finial = new T.Mesh(
     new T.LatheGeometry(
       [
@@ -262,14 +255,11 @@ function buildOctagonalPavilion(tex: ImperialTextures) {
 }
 
 /**
- * Build the iconic 728m Long Corridor (长廊) with photographic PBR materials:
- * - Vermilion lacquered columns on Hanbaiyu stone drum plinths
- * - Photographic Suzhou polychrome painted architraves & cross tie-beams
- * - Exposed timber ceiling rafters (椽子) & openwork corner spandrel brackets (挂落)
- * - Continuous Beijing grey-stone hillside retaining wall (条石挡土墙) hiding bare north DEM slope
- * - Continuous granite lakeside promenade apron & stone mooring bollards on south flank hiding bare DEM strip
- * - Four curved double-eave octagonal lakeside pavilions (留佳、寄澜、秋水、清遥)
- * - Six-sided imperial palace lanterns with wooden lattice frames (natural in daylight, glowing warmly at night)
+ * Authentic 728m Summer Palace Long Corridor (长廊):
+ * - 6 real Public Domain Summer Palace beam paintings (三打白骨精/牛郎织女/王羲之爱鹅/蓝桥捣药/伯牙抚琴/韩康卖药)
+ * - Poly Haven CC0 photogrammetry normal + roughness maps on stone paving, ashlar walls, marble plinths, & timber
+ * - Authentic Beijing north retaining wall crowned by imperial red-plaster garden parapet & tiled wall coping
+ * - Exposed timber roof rafters (椽子), gilded blue-and-gold rafter end tips (万寿椽头), and natural daytime palace lanterns
  */
 export function createLongCorridor(night: { value: number }, tex: ImperialTextures) {
   const group = new T.Group();
@@ -280,10 +270,13 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
   const ridgeH = 4.78;
 
   const colPositions: [number, number, number][] = [];
-  const crossBeamSpecs: { x: number; y: number; z: number; rotY: number; len: number }[] = [];
+  const crossBeamsA: { x: number; y: number; z: number; rotY: number; len: number }[] = [];
+  const crossBeamsB: { x: number; y: number; z: number; rotY: number; len: number }[] = [];
   const rafterSpecs: { x: number; y: number; z: number; rotY: number; tilt: number; len: number }[] = [];
+  const rafterTipSpecs: { x: number; y: number; z: number; rotY: number }[] = [];
   const balusterSpecs: { x: number; y: number; z: number; rotY: number }[] = [];
   const bollardPositions: [number, number, number][] = [];
+  const pilasterSpecs: { x: number; y: number; z: number; rotY: number }[] = [];
   const lanternPositions: [number, number, number][] = [];
 
   const roofGreyPos: number[] = [],
@@ -294,10 +287,14 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     roofGreenUv: number[] = [],
     roofGreenCol: number[] = [],
     roofGreenIdx: number[] = [];
-  const paintPos: number[] = [],
-    paintUv: number[] = [],
-    paintCol: number[] = [],
-    paintIdx: number[] = [];
+  const paint1Pos: number[] = [],
+    paint1Uv: number[] = [],
+    paint1Col: number[] = [],
+    paint1Idx: number[] = [];
+  const paint2Pos: number[] = [],
+    paint2Uv: number[] = [],
+    paint2Col: number[] = [],
+    paint2Idx: number[] = [];
   const timberPos: number[] = [],
     timberUv: number[] = [],
     timberCol: number[] = [],
@@ -306,12 +303,17 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     retainUv: number[] = [],
     retainCol: number[] = [],
     retainIdx: number[] = [];
+  const wallRedPos: number[] = [],
+    wallRedUv: number[] = [],
+    wallRedCol: number[] = [],
+    wallRedIdx: number[] = [];
   const apronPos: number[] = [],
     apronUv: number[] = [],
     apronCol: number[] = [],
     apronIdx: number[] = [];
 
   const c = new T.Color();
+  let bayCounter = 0;
 
   for (let i = 1; i < longCorridor.length; i++) {
     const [x0, z0] = longCorridor[i - 1];
@@ -323,17 +325,13 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     const nx = -uz;
     const nz = ux;
     const segAngle = Math.atan2(ux, uz);
-
-    // Determine which normal side faces north (Longevity Hill) vs south (Kunming Lake)
     const hillSide = nz < 0 ? 1 : -1;
     const lakeSide = -hillSide;
 
-    // Leave open ceremonial break at Paiyun Gate forecourt
     const mx = (x0 + x1) / 2;
     const mz = (z0 + z1) / 2;
     if (mx > -16 && mx < 25 && mz > -503 && mz < -485) continue;
 
-    // Instanced columns, overhead tie-beams, exposed timber ceiling rafters, & lakeside bollards
     const bays = Math.max(1, Math.round(segLen / 3.45));
     for (let b = 0; b <= bays; b++) {
       const t = b / bays;
@@ -341,7 +339,21 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
       const pz = z0 + (z1 - z0) * t;
       colPositions.push([px + nx * halfW, baseY, pz + nz * halfW]);
       colPositions.push([px - nx * halfW, baseY, pz - nz * halfW]);
-      crossBeamSpecs.push({ x: px, y: baseY + colH - 0.14, z: pz, rotY: segAngle, len: halfW * 2 + 0.5 });
+
+      const beamSpec = { x: px, y: baseY + colH - 0.14, z: pz, rotY: segAngle, len: halfW * 2 + 0.5 };
+      if (bayCounter % 2 === 0) crossBeamsA.push(beamSpec);
+      else crossBeamsB.push(beamSpec);
+      bayCounter++;
+
+      // Vertical stone/brick pilasters breaking up the north hillside retaining wall every 2 bays!
+      if (b % 2 === 0) {
+        pilasterSpecs.push({
+          x: px + nx * (halfW + 1.12) * hillSide,
+          y: baseY + 1.55,
+          z: pz + nz * (halfW + 1.12) * hillSide,
+          rotY: segAngle,
+        });
+      }
 
       if (b < bays) {
         const bayCenterX = px + ux * (segLen / (2 * bays));
@@ -349,7 +361,6 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
         if (b % 2 === 1) {
           lanternPositions.push([bayCenterX, baseY + colH - 0.14, bayCenterZ]);
         }
-        // Lakeside low stone bollard along outer granite apron every 3 bays
         if (b % 3 === 1) {
           bollardPositions.push([
             bayCenterX + nx * (halfW + 5.65) * lakeSide,
@@ -357,7 +368,7 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
             bayCenterZ + nz * (halfW + 5.65) * lakeSide,
           ]);
         }
-        // Exposed interior roof rafters (椽子) spaced 3 per bay on both roof slopes
+        // Exposed interior roof rafters (椽子) + blue-gold painted rafter-end tips (万寿椽头, matching real photo!)
         for (let r = 1; r <= 3; r++) {
           const rt = (b + r / 4) / bays;
           const rx = x0 + (x1 - x0) * rt;
@@ -371,9 +382,14 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
               tilt: side * 0.48,
               len: 2.35,
             });
+            rafterTipSpecs.push({
+              x: rx + nx * (halfW - 0.05) * side,
+              y: baseY + colH + 0.14,
+              z: rz + nz * (halfW - 0.05) * side,
+              rotY: segAngle,
+            });
           }
         }
-        // Open slatted crimson backrest balusters (美人靠竖棂)
         const slatCount = 5;
         for (let s = 1; s <= slatCount; s++) {
           const st = (b + s / (slatCount + 1)) / bays;
@@ -391,18 +407,25 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
       }
     }
 
-    const paintRepeat = Math.max(0.5, segLen / 5.4);
+    // 3 paintings per 2048x512 real museum strip -> 1 strip repeat every ~11.5m shows all 3 distinct stories crisply!
+    const paintRepeat = Math.max(0.35, segLen / 11.5);
     const tileU = segLen * 0.36;
+    const useStrip1 = i % 2 === 0;
+    const pPos = useStrip1 ? paint1Pos : paint2Pos;
+    const pUv = useStrip1 ? paint1Uv : paint2Uv;
+    const pCol = useStrip1 ? paint1Col : paint2Col;
+    const pIdx = useStrip1 ? paint1Idx : paint2Idx;
 
-    // 1. NORTH HILLSIDE RETAINING WALL (北京条石/虎皮石挡土墙) — hides bare steep green DEM slope cleanly!
+    // 1. NORTH HILLSIDE RETAINING WALL: weathered Beijing grey ashlar plinth + imperial cinnabar garden wall + glazed tile coping!
     const wallDist = halfW + 1.18;
     const wx0 = x0 + nx * wallDist * hillSide;
     const wz0 = z0 + nz * wallDist * hillSide;
     const wx1 = x1 + nx * wallDist * hillSide;
     const wz1 = z1 + nz * wallDist * hillSide;
-    const wallTopY = baseY + 2.95;
+    const stoneTopY = baseY + 1.55;
+    const redTopY = baseY + 3.05;
     const wallBotY = baseY - 1.3;
-    // Main ashlar retaining wall face with dark ground-contact AO fading up to sunlit stone
+    // Lower weathered granite ashlar retaining base
     pushQuad(
       retainPos,
       retainUv,
@@ -410,39 +433,55 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
       retainIdx,
       [wx0, wallBotY, wz0],
       [wx1, wallBotY, wz1],
-      [wx1, wallTopY, wz1],
-      [wx0, wallTopY, wz0],
-      [0, 0, segLen * 0.28, 0, segLen * 0.28, 1.1, 0, 1.1],
-      0xf4f2ec,
-      0.62,
+      [wx1, stoneTopY, wz1],
+      [wx0, stoneTopY, wz0],
+      [0, 0, segLen * 0.3, 0, segLen * 0.3, 0.85, 0, 0.85],
+      0xf2f0ea,
+      0.58,
       c,
-      0.98,
+      0.95,
     );
-    // Projecting granite stone coping slab topping the retaining wall (条石压顶)
-    const capInX0 = x0 + nx * (wallDist - 0.14) * hillSide;
-    const capInZ0 = z0 + nz * (wallDist - 0.14) * hillSide;
-    const capInX1 = x1 + nx * (wallDist - 0.14) * hillSide;
-    const capInZ1 = z1 + nz * (wallDist - 0.14) * hillSide;
-    const capOutX0 = x0 + nx * (wallDist + 0.52) * hillSide;
-    const capOutZ0 = z0 + nz * (wallDist + 0.52) * hillSide;
-    const capOutX1 = x1 + nx * (wallDist + 0.52) * hillSide;
-    const capOutZ1 = z1 + nz * (wallDist + 0.52) * hillSide;
+    // Upper imperial Beijing cinnabar garden wall panel (红墙) crowning the granite retaining base!
     pushQuad(
-      retainPos,
-      retainUv,
-      retainCol,
-      retainIdx,
-      [capInX0, wallTopY + 0.04, capInZ0],
-      [capInX1, wallTopY + 0.04, capInZ1],
-      [capOutX1, wallTopY + 0.04, capOutZ1],
-      [capOutX0, wallTopY + 0.04, capOutZ0],
-      [0, 0, segLen * 0.28, 0, segLen * 0.28, 0.22, 0, 0.22],
-      0xf7f5ef,
-      0.98,
+      wallRedPos,
+      wallRedUv,
+      wallRedCol,
+      wallRedIdx,
+      [wx0, stoneTopY, wz0],
+      [wx1, stoneTopY, wz1],
+      [wx1, redTopY, wz1],
+      [wx0, redTopY, wz0],
+      [0, 0, segLen * 0.25, 0, segLen * 0.25, 0.6, 0, 0.6],
+      0xf6f0ea,
+      0.86,
       c,
-      1.02,
+      0.98,
     );
-    // Low stone drainage channel & curb strip right behind north corridor columns (散水石阶)
+    // Sloped grey barrel-tile wall coping eave (墙顶筒瓦压顶) protecting the red garden wall!
+    const capInX0 = x0 + nx * (wallDist - 0.28) * hillSide;
+    const capInZ0 = z0 + nz * (wallDist - 0.28) * hillSide;
+    const capInX1 = x1 + nx * (wallDist - 0.28) * hillSide;
+    const capInZ1 = z1 + nz * (wallDist - 0.28) * hillSide;
+    const capOutX0 = x0 + nx * (wallDist + 0.42) * hillSide;
+    const capOutZ0 = z0 + nz * (wallDist + 0.42) * hillSide;
+    const capOutX1 = x1 + nx * (wallDist + 0.42) * hillSide;
+    const capOutZ1 = z1 + nz * (wallDist + 0.42) * hillSide;
+    pushQuad(
+      roofGreyPos,
+      roofGreyUv,
+      roofGreyCol,
+      roofGreyIdx,
+      [capInX0, redTopY - 0.04, capInZ0],
+      [capInX1, redTopY - 0.04, capInZ1],
+      [capOutX1, redTopY + 0.28, capOutZ1],
+      [capOutX0, redTopY + 0.28, capOutZ0],
+      [0, 0, tileU, 0, tileU, 0.45, 0, 0.45],
+      0xf6f5f2,
+      0.92,
+      c,
+      1.04,
+    );
+    // Stone drainage apron right behind north columns
     const drainX0 = x0 + nx * (halfW + 0.12) * hillSide;
     const drainZ0 = z0 + nz * (halfW + 0.12) * hillSide;
     const drainX1 = x1 + nx * (halfW + 0.12) * hillSide;
@@ -456,14 +495,14 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
       [drainX1, baseY + 0.015, drainZ1],
       [wx1, baseY + 0.015, wz1],
       [wx0, baseY + 0.015, wz0],
-      [0, 0, segLen * 0.28, 0, segLen * 0.28, 0.36, 0, 0.36],
-      0xcfc9bc,
-      0.76,
+      [0, 0, segLen * 0.26, 0, segLen * 0.26, 0.36, 0, 0.36],
+      0xe6e2d8,
+      0.74,
       c,
-      0.66,
+      0.64,
     );
 
-    // 2. SOUTH LAKESIDE GRANITE PROMENADE APRON (滨湖花岗岩条石步道) — hides blurry DEM strip beside lake!
+    // 2. SOUTH LAKESIDE GRANITE PROMENADE APRON (real Poly Haven stone flagstones!)
     const apronIn = halfW + 0.1;
     const apronOut = halfW + 6.4;
     const ax0 = x0 + nx * apronIn * lakeSide;
@@ -483,13 +522,12 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
       [ax1, baseY - 0.03, az1],
       [bx1, baseY - 0.06, bz1],
       [bx0, baseY - 0.06, bz0],
-      [0, 0, segLen * 0.28, 0, segLen * 0.28, 1.25, 0, 1.25],
-      0xd8d2c6,
-      0.9,
+      [0, 0, segLen * 0.24, 0, segLen * 0.24, 1.5, 0, 1.5],
+      0xf0ece2,
+      0.88,
       c,
-      1.0,
+      0.98,
     );
-    // Stone outer embankment skirt dropping cleanly from lakeside apron below terrain/water
     pushQuad(
       retainPos,
       retainUv,
@@ -506,18 +544,17 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
       0.95,
     );
 
-    // 3. Continuous Suzhou painted architraves + openwork cornice + lakeside crimson bench rail (美人靠)
+    // 3. Continuous REAL Summer Palace Suzhou painted architraves + crimson benches (美人靠)
     for (const side of [-1, 1]) {
       const ox = nx * halfW * side;
       const oz = nz * halfW * side;
-      // Upper Suzhou polychrome painted frieze (neutral white vertex color + top under-eave AO)
       pushQuad(
-        paintPos,
-        paintUv,
-        paintCol,
-        paintIdx,
-        [x0 + ox, baseY + colH - 0.62, z0 + oz],
-        [x1 + ox, baseY + colH - 0.62, z1 + oz],
+        pPos,
+        pUv,
+        pCol,
+        pIdx,
+        [x0 + ox, baseY + colH - 0.66, z0 + oz],
+        [x1 + ox, baseY + colH - 0.66, z1 + oz],
         [x1 + ox, baseY + colH + 0.08, z1 + oz],
         [x0 + ox, baseY + colH + 0.08, z0 + oz],
         [0, 0, paintRepeat, 0, paintRepeat, 1, 0, 1],
@@ -526,7 +563,6 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
         c,
         0.84,
       );
-      // Crimson overhanging timber purlin plate right above frieze
       pushQuad(
         timberPos,
         timberUv,
@@ -542,7 +578,6 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
         c,
         0.74,
       );
-      // Open slatted lakeside bench seat (美人靠): horizontal seat board + upper armrest rail
       const seatIn = nx * (halfW - 0.28) * side;
       const seatInZ = nz * (halfW - 0.28) * side;
       pushQuad(
@@ -594,7 +629,7 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
       );
     }
 
-    // 4. Curved 2-slope barrel-tile roof (neutral white vertex colors so photo tile textures shine!)
+    // 4. Curved 2-slope barrel-tile roof with Poly Haven tile normal/roughness
     const ridgeA: [number, number, number] = [x0, baseY + ridgeH, z0];
     const ridgeB: [number, number, number] = [x1, baseY + ridgeH, z1];
     pushQuad(
@@ -626,7 +661,6 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
         baseY + colH - 0.04,
         z1 + nz * roofOverhang * side,
       ];
-      // Main grey barrel-tile slope
       pushQuad(
         roofGreyPos,
         roofGreyUv,
@@ -642,7 +676,6 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
         c,
         0.92,
       );
-      // Emerald glazed eave trim border (绿琉璃剪边)
       pushQuad(
         roofGreenPos,
         roofGreenUv,
@@ -658,7 +691,6 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
         c,
         0.88,
       );
-      // Warm timber ceiling soffit inside corridor
       pushQuad(
         timberPos,
         timberUv,
@@ -674,7 +706,6 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
         c,
         0.96,
       );
-      // Warm crimson central ridge purlin beam inside ceiling
       if (side === 1) {
         pushQuad(
           timberPos,
@@ -695,28 +726,39 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     }
   }
 
-  // Batched vermilion timber columns + Hanbaiyu stone drum plinths (磉墩)
+  // Batched vermilion timber columns + carved Hanbaiyu stone drum plinths (with Poly Haven normals!)
   const dummy = new T.Object3D();
-  const plinthGeom = new T.CylinderGeometry(0.22, 0.28, 0.25, 10);
-  plinthGeom.translate(0, 0.125, 0);
+  const plinthGeom = new T.LatheGeometry(
+    [
+      new T.Vector2(0.28, 0.0),
+      new T.Vector2(0.28, 0.07),
+      new T.Vector2(0.24, 0.15),
+      new T.Vector2(0.26, 0.22),
+      new T.Vector2(0.19, 0.28),
+      new T.Vector2(0.16, 0.31),
+    ],
+    12,
+  );
   const plinthMat = new T.MeshStandardMaterial({
     color: 0xffffff,
     map: tex.marbleMap,
-    bumpMap: tex.marbleMap,
-    bumpScale: 0.022,
-    roughness: 0.72,
+    normalMap: tex.marbleNormal,
+    normalScale: new T.Vector2(0.6, 0.6),
+    roughnessMap: tex.marbleRough,
+    roughness: 0.78,
   });
   applyArchitecturalWeathering(plinthMat, { waterline: true, patinaStrength: 0.14 });
   const plinths = new T.InstancedMesh(plinthGeom, plinthMat, colPositions.length);
 
-  const colGeom = new T.CylinderGeometry(0.145, 0.165, colH - 0.2, 10);
-  colGeom.translate(0, 0.2 + (colH - 0.2) / 2, 0);
+  const colGeom = new T.CylinderGeometry(0.142, 0.162, colH - 0.26, 12);
+  colGeom.translate(0, 0.26 + (colH - 0.26) / 2, 0);
   const colMat = new T.MeshStandardMaterial({
     color: 0x9b281e,
     map: tex.timberMap,
-    bumpMap: tex.timberMap,
-    bumpScale: 0.014,
-    roughness: 0.56,
+    normalMap: tex.timberNormal,
+    normalScale: new T.Vector2(0.55, 0.55),
+    roughnessMap: tex.timberRough,
+    roughness: 0.66,
     metalness: 0.04,
   });
   applyArchitecturalWeathering(colMat, { waterline: false, patinaStrength: 0.09 });
@@ -734,35 +776,46 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
   plinths.receiveShadow = true;
   group.add(plinths, cols);
 
-  // Instanced transverse photographic Suzhou painted tie-beams (过梁穿插枋)
-  const beamGeom = new T.BoxGeometry(1, 0.36, 0.22);
-  const beamMat = new T.MeshStandardMaterial({
-    color: 0xffffff,
-    map: tex.suzhouMap,
-    bumpMap: tex.suzhouMap,
-    bumpScale: 0.01,
-    roughness: 0.64,
-    metalness: 0.06,
-  });
-  applyArchitecturalWeathering(beamMat, { waterline: false, patinaStrength: 0.08 });
-  const crossBeams = new T.InstancedMesh(beamGeom, beamMat, crossBeamSpecs.length);
-  for (let i = 0; i < crossBeamSpecs.length; i++) {
-    const b = crossBeamSpecs[i];
-    dummy.position.set(b.x, b.y, b.z);
-    dummy.rotation.set(0, b.rotY, 0);
-    dummy.scale.set(b.len, 1, 1);
-    dummy.updateMatrix();
-    crossBeams.setMatrixAt(i, dummy.matrix);
-  }
-  group.add(crossBeams);
+  // Interleaved REAL Summer Palace Suzhou painted transverse tie-beams (6 distinct museum paintings!)
+  const beamGeom = new T.BoxGeometry(1, 0.42, 0.22);
+  const beamUv = beamGeom.attributes.uv as T.BufferAttribute;
+  // Scale U to 1/3 of the 3-panel museum strip so each transverse tie-beam displays 1 complete historical story cleanly!
+  for (let i = 0; i < beamUv.count; i++) beamUv.setX(i, beamUv.getX(i) * 0.333);
 
-  // Instanced exposed interior timber ceiling rafters (椽子)
+  for (const [specs, map] of [
+    [crossBeamsA, tex.suzhouReal1],
+    [crossBeamsB, tex.suzhouReal2],
+  ] as const) {
+    if (!specs.length) continue;
+    const beamMat = new T.MeshStandardMaterial({
+      color: 0xffffff,
+      map,
+      normalMap: tex.timberNormal,
+      normalScale: new T.Vector2(0.28, 0.28),
+      roughness: 0.66,
+      metalness: 0.05,
+    });
+    applyArchitecturalWeathering(beamMat, { waterline: false, patinaStrength: 0.08 });
+    const mesh = new T.InstancedMesh(beamGeom, beamMat, specs.length);
+    for (let i = 0; i < specs.length; i++) {
+      const b = specs[i];
+      dummy.position.set(b.x, b.y, b.z);
+      dummy.rotation.set(0, b.rotY, 0);
+      dummy.scale.set(b.len, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    group.add(mesh);
+  }
+
+  // Exposed interior timber rafters + authentic blue-and-gold rafter end tips (万寿椽头)
   if (rafterSpecs.length) {
     const rafterGeo = new T.BoxGeometry(1, 0.09, 0.09);
     const rafterMat = new T.MeshStandardMaterial({
       color: 0x873221,
       map: tex.timberMap,
-      roughness: 0.64,
+      normalMap: tex.timberNormal,
+      roughness: 0.66,
     });
     const rafters = new T.InstancedMesh(rafterGeo, rafterMat, rafterSpecs.length);
     for (let i = 0; i < rafterSpecs.length; i++) {
@@ -775,14 +828,54 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     }
     group.add(rafters);
   }
+  if (rafterTipSpecs.length) {
+    const tipGeo = new T.BoxGeometry(0.11, 0.11, 0.14);
+    const tipMat = new T.MeshStandardMaterial({ color: 0x22497a, roughness: 0.52, metalness: 0.18 });
+    const tips = new T.InstancedMesh(tipGeo, tipMat, rafterTipSpecs.length);
+    for (let i = 0; i < rafterTipSpecs.length; i++) {
+      const t = rafterTipSpecs[i];
+      dummy.position.set(t.x, t.y, t.z);
+      dummy.rotation.set(0, t.rotY, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      tips.setMatrixAt(i, dummy.matrix);
+    }
+    group.add(tips);
+  }
 
-  // Merged photographic corridor roof, Suzhou friezes, timber soffits, north retaining wall, & south granite apron
+  // Vertical stone pilasters breaking up the north hillside retaining wall
+  if (pilasterSpecs.length) {
+    const pilGeo = new T.BoxGeometry(0.36, 3.1, 0.34);
+    const pilMat = new T.MeshStandardMaterial({
+      color: 0xf4f2ec,
+      map: tex.ashlarMap,
+      normalMap: tex.ashlarNormal,
+      normalScale: new T.Vector2(0.95, 0.95),
+      roughnessMap: tex.ashlarRough,
+      roughness: 0.92,
+    });
+    applyArchitecturalWeathering(pilMat, { waterline: true, patinaStrength: 0.15 });
+    const pilasters = new T.InstancedMesh(pilGeo, pilMat, pilasterSpecs.length);
+    for (let i = 0; i < pilasterSpecs.length; i++) {
+      const p = pilasterSpecs[i];
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, p.rotY, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      pilasters.setMatrixAt(i, dummy.matrix);
+    }
+    pilasters.castShadow = pilasters.receiveShadow = true;
+    group.add(pilasters);
+  }
+
+  // Merged photographic PBR meshes (roof, 2 Suzhou real painting strips, timber, stone retaining wall, red garden wall, paving apron)
   const roofGreyMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.glazedGrey,
-    bumpMap: tex.glazedGrey,
-    bumpScale: 0.052,
-    roughness: 0.72,
+    normalMap: tex.tileNormal,
+    normalScale: new T.Vector2(0.85, 0.85),
+    roughnessMap: tex.tileRough,
+    roughness: 0.82,
     metalness: 0.03,
     side: T.DoubleSide,
   });
@@ -791,31 +884,44 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
   const roofGreenMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.glazedGreen,
-    bumpMap: tex.glazedGreen,
-    bumpScale: 0.042,
-    roughness: 0.28,
+    normalMap: tex.tileNormal,
+    normalScale: new T.Vector2(0.7, 0.7),
+    roughnessMap: tex.tileRough,
+    roughness: 0.42,
     metalness: 0.08,
     side: T.DoubleSide,
   });
   applyArchitecturalWeathering(roofGreenMat, { waterline: false, patinaStrength: 0.1 });
 
-  const suzhouMat = new T.MeshStandardMaterial({
+  const suzhouMat1 = new T.MeshStandardMaterial({
     vertexColors: true,
-    map: tex.suzhouMap,
-    bumpMap: tex.suzhouMap,
-    bumpScale: 0.01,
-    roughness: 0.64,
-    metalness: 0.06,
+    map: tex.suzhouReal1,
+    normalMap: tex.timberNormal,
+    normalScale: new T.Vector2(0.28, 0.28),
+    roughness: 0.66,
+    metalness: 0.05,
     side: T.DoubleSide,
   });
-  applyArchitecturalWeathering(suzhouMat, { waterline: false, patinaStrength: 0.08 });
+  applyArchitecturalWeathering(suzhouMat1, { waterline: false, patinaStrength: 0.08 });
+
+  const suzhouMat2 = new T.MeshStandardMaterial({
+    vertexColors: true,
+    map: tex.suzhouReal2,
+    normalMap: tex.timberNormal,
+    normalScale: new T.Vector2(0.28, 0.28),
+    roughness: 0.66,
+    metalness: 0.05,
+    side: T.DoubleSide,
+  });
+  applyArchitecturalWeathering(suzhouMat2, { waterline: false, patinaStrength: 0.08 });
 
   const timberMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.timberMap,
-    bumpMap: tex.timberMap,
-    bumpScale: 0.014,
-    roughness: 0.62,
+    normalMap: tex.timberNormal,
+    normalScale: new T.Vector2(0.5, 0.5),
+    roughnessMap: tex.timberRough,
+    roughness: 0.66,
     side: T.DoubleSide,
   });
   applyArchitecturalWeathering(timberMat, { waterline: false, patinaStrength: 0.09 });
@@ -823,28 +929,47 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
   const retainMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.ashlarMap,
-    bumpMap: tex.ashlarMap,
-    bumpScale: 0.048,
-    roughness: 0.9,
+    normalMap: tex.ashlarNormal,
+    normalScale: new T.Vector2(1.05, 1.05),
+    roughnessMap: tex.ashlarRough,
+    roughness: 0.94,
     metalness: 0.02,
     side: T.DoubleSide,
   });
   applyArchitecturalWeathering(retainMat, { waterline: true, patinaStrength: 0.17 });
 
-  const tileMap = paving(true);
-  tileMap.wrapS = tileMap.wrapT = T.RepeatWrapping;
-  const apronMat = new T.MeshLambertMaterial({
+  const wallRedMat = new T.MeshStandardMaterial({
     vertexColors: true,
-    map: tileMap,
+    map: tex.wallMap,
+    normalMap: tex.wallNormal,
+    normalScale: new T.Vector2(0.75, 0.75),
+    roughnessMap: tex.wallRough,
+    roughness: 0.9,
+    metalness: 0.02,
     side: T.DoubleSide,
   });
+  applyArchitecturalWeathering(wallRedMat, { waterline: false, patinaStrength: 0.14 });
+
+  const apronMat = new T.MeshStandardMaterial({
+    vertexColors: true,
+    map: tex.pavingMap,
+    normalMap: tex.pavingNormal,
+    normalScale: new T.Vector2(0.85, 0.85),
+    roughnessMap: tex.pavingRough,
+    roughness: 0.88,
+    metalness: 0.02,
+    side: T.DoubleSide,
+  });
+  applyArchitecturalWeathering(apronMat, { waterline: true, patinaStrength: 0.14 });
 
   const meshBatches: [number[], number[], number[], number[], T.Material][] = [
     [roofGreyPos, roofGreyUv, roofGreyCol, roofGreyIdx, roofGreyMat],
     [roofGreenPos, roofGreenUv, roofGreenCol, roofGreenIdx, roofGreenMat],
-    [paintPos, paintUv, paintCol, paintIdx, suzhouMat],
+    [paint1Pos, paint1Uv, paint1Col, paint1Idx, suzhouMat1],
+    [paint2Pos, paint2Uv, paint2Col, paint2Idx, suzhouMat2],
     [timberPos, timberUv, timberCol, timberIdx, timberMat],
     [retainPos, retainUv, retainCol, retainIdx, retainMat],
+    [wallRedPos, wallRedUv, wallRedCol, wallRedIdx, wallRedMat],
     [apronPos, apronUv, apronCol, apronIdx, apronMat],
   ];
 
@@ -861,16 +986,15 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     group.add(m);
   }
 
-  // Lakeside granite mooring bollards lining the south promenade apron
   if (bollardPositions.length) {
     const bolGeo = new T.CylinderGeometry(0.11, 0.135, 0.72, 8);
     bolGeo.translate(0, 0.36, 0);
     const bolMat = new T.MeshStandardMaterial({
       color: 0xffffff,
       map: tex.ashlarMap,
-      bumpMap: tex.ashlarMap,
-      bumpScale: 0.028,
-      roughness: 0.86,
+      normalMap: tex.ashlarNormal,
+      normalScale: new T.Vector2(0.85, 0.85),
+      roughness: 0.88,
     });
     applyArchitecturalWeathering(bolMat, { waterline: true, patinaStrength: 0.15 });
     const bollards = new T.InstancedMesh(bolGeo, bolMat, bollardPositions.length);
@@ -885,7 +1009,6 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     group.add(bollards);
   }
 
-  // Instanced open wooden backrest balusters (美人靠竖棂)
   if (balusterSpecs.length) {
     const slatGeo = new T.BoxGeometry(0.065, 0.48, 0.05);
     const slats = new T.InstancedMesh(slatGeo, colMat, balusterSpecs.length);
@@ -901,11 +1024,11 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     group.add(slats);
   }
 
-  // Six-sided imperial palace lanterns (aged parchment + dark crimson wooden cage ribs; natural in daylight, warm glow at night)
+  // Six-sided imperial palace lanterns (aged parchment + dark wooden cage ribs; natural in daylight, glowing warmly at night)
   const lanternMat = new T.MeshStandardMaterial({
     color: 0xe6d3ad,
     emissive: 0xff9d36,
-    emissiveIntensity: 0.04,
+    emissiveIntensity: 0.03,
     roughness: 0.62,
   });
   if (lanternPositions.length) {
@@ -952,15 +1075,14 @@ export function createLongCorridor(night: { value: number }, tex: ImperialTextur
     group.add(lanterns, ribs, topCaps, botCaps, rods, tassels);
   }
 
-  // Place the 4 authentic double-eave octagonal lakeside pavilions (留佳、寄澜、秋水、清遥)
-  for (const { point } of corridorPavilions) {
-    const pav = buildOctagonalPavilion(tex);
+  for (const [idx, { point }] of corridorPavilions.entries()) {
+    const pav = buildOctagonalPavilion(tex, idx);
     pav.position.set(point[0], baseY, point[1]);
     group.add(pav);
   }
 
   function updateNight() {
-    lanternMat.emissiveIntensity = 0.04 + night.value * 2.5;
+    lanternMat.emissiveIntensity = 0.03 + night.value * 2.5;
   }
   updateNight();
 

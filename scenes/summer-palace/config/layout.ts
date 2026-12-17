@@ -275,8 +275,8 @@ export type Plaza = { x: number; z: number; rx: number; rz: number; y: number };
 export const plazas: Plaza[] = [
   // 云辉玉宇临湖御码头广场
   { x: 10.0, z: -480, rx: 19, rz: 14, y: shoreDeckY },
-  // 排云殿前庭
-  { x: 1.5, z: -553, rx: 22, rz: 12, y: axis.paiyunY },
+  // 排云殿前庭（全石板墁地直抵汉白玉丹陛基座，不露裸地）
+  { x: 0.5, z: -560, rx: 24, rz: 20, y: axis.paiyunY },
   // 佛香阁南观景石台
   { x: -6.27, z: -635.5, rx: 14, rz: 5.5, y: axis.foxiangTerraceY },
   // 智慧海山顶观景坪

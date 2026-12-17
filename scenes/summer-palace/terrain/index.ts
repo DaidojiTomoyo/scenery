@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { Environment } from "@/engine/environment/atmosphere";
 import { forestMaterial } from "@/models/materials/forest";
-import { sedgeMap, turf } from "@/models/materials/ground";
+import { sedgeMap } from "@/models/materials/ground";
 import { bankStone, rockGeometry } from "@/models/materials/stone";
 import { ridgeForest } from "@/models/vegetation/ridge";
 import { assetUrl } from "@/shared/assets";
@@ -45,14 +45,12 @@ function createStoneBanks(tex: ImperialTextures) {
       const nx = -uz;
       const nz = ux;
 
-      // Vertical Beijing granite ashlar embankment wall with damp waterline darkening
       const start = positions.length / 3;
       positions.push(a[0], botY, a[1], b[0], botY, b[1], b[0], topY, b[1], a[0], topY, a[1]);
       uvs.push(dist * 0.28, 0, (dist + seg) * 0.28, 0, (dist + seg) * 0.28, 0.72, dist * 0.28, 0.72);
       colors.push(0.42, 0.46, 0.4, 0.42, 0.46, 0.4, 0.98, 0.97, 0.94, 0.98, 0.97, 0.94);
       indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
 
-      // Thick weathered granite coping curb (条石压顶)
       const cw = copingWidth;
       const cStart = capPos.length / 3;
       const cy = topY + 0.045;
@@ -84,13 +82,11 @@ function createStoneBanks(tex: ImperialTextures) {
     }
   }
 
-  // Skip the OSM cutout of the Marble Boat hull so its white marble hull meets open water cleanly
   const isMarbleBoatHull = (ax: number, az: number, bx: number, bz: number) => {
     const mx = (ax + bx) / 2;
     const mz = (az + bz) / 2;
     return mx > -379 && mx < -364 && mz > -550 && mz < -515;
   };
-  // Skip rigid coping inside the tight 2.8m reed creek between zhichun & zhichunWest so it reads as a natural reed-lined garden cove
   const isZhichunCreek = (ax: number, az: number, bx: number, bz: number) => {
     const mx = (ax + bx) / 2;
     const mz = (az + bz) / 2;
@@ -113,9 +109,10 @@ function createStoneBanks(tex: ImperialTextures) {
   const ashlarMat = new T.MeshStandardMaterial({
     vertexColors: true,
     map: tex.ashlarMap,
-    bumpMap: tex.ashlarMap,
-    bumpScale: 0.044,
-    roughness: 0.9,
+    normalMap: tex.ashlarNormal,
+    normalScale: new T.Vector2(1.05, 1.05),
+    roughnessMap: tex.ashlarRough,
+    roughness: 0.94,
     metalness: 0.02,
     side: T.DoubleSide,
   });
@@ -132,9 +129,10 @@ function createStoneBanks(tex: ImperialTextures) {
   const copingMat = new T.MeshStandardMaterial({
     color: 0xffffff,
     map: tex.ashlarMap,
-    bumpMap: tex.ashlarMap,
-    bumpScale: 0.032,
-    roughness: 0.86,
+    normalMap: tex.ashlarNormal,
+    normalScale: new T.Vector2(0.85, 0.85),
+    roughnessMap: tex.ashlarRough,
+    roughness: 0.9,
     metalness: 0.02,
     side: T.DoubleSide,
   });
@@ -145,7 +143,6 @@ function createStoneBanks(tex: ImperialTextures) {
   const group = new T.Group();
   group.add(wallMesh, capMesh);
 
-  // Low Beijing stone mooring bollards lining Zhichun Island embankment
   if (bollardSpots.length) {
     const postGeo = new T.CylinderGeometry(0.11, 0.135, 0.74, 8);
     postGeo.translate(0, 0.37, 0);
@@ -160,9 +157,17 @@ function createStoneBanks(tex: ImperialTextures) {
     group.add(posts);
   }
 
-  // Crisp, fine-grained turf caps for islands
-  const turfMat = turf();
-  turfMat.map!.wrapS = turfMat.map!.wrapT = T.RepeatWrapping;
+  // Real Poly Haven CC0 photogrammetry park lawn with organic fallen leaves, soil flecks & tangent normal map!
+  const lawnMat = new T.MeshStandardMaterial({
+    vertexColors: true,
+    map: tex.lawnMap,
+    normalMap: tex.lawnNormal,
+    normalScale: new T.Vector2(0.95, 0.95),
+    roughness: 0.94,
+    metalness: 0.0,
+  });
+  applyArchitecturalWeathering(lawnMat, { waterline: false, patinaStrength: 0.16 });
+
   for (const ring of [islands.zhichun, islands.zhichunWest, ...islands.westCauseway]) {
     if (ring.length < 3) continue;
     const shape = new T.Shape();
@@ -177,14 +182,14 @@ function createStoneBanks(tex: ImperialTextures) {
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const pz = pos.getZ(i);
-      uv.setXY(i, px * 0.44, pz * 0.22);
-      const v = 0.82 + 0.15 * Math.sin(px * 0.13 + pz * 0.11);
-      col[i * 3] = v * 0.96;
+      uv.setXY(i, px * 0.28, pz * 0.28);
+      const v = 0.84 + 0.16 * Math.sin(px * 0.11 + pz * 0.13);
+      col[i * 3] = v * 0.98;
       col[i * 3 + 1] = v;
-      col[i * 3 + 2] = v * 0.9;
+      col[i * 3 + 2] = v * 0.94;
     }
     g.setAttribute("color", new T.BufferAttribute(col, 3));
-    const cap = new T.Mesh(g, turfMat);
+    const cap = new T.Mesh(g, lawnMat);
     cap.position.y = 0.94;
     cap.receiveShadow = true;
     group.add(cap);
@@ -208,7 +213,6 @@ function createStoneBanks(tex: ImperialTextures) {
       for (let d = 0; d < len; d += stepDist) {
         const x = a[0] + ux * d + (rand() - 0.5) * 0.7;
         const z = a[1] + uz * d + (rand() - 0.5) * 0.7;
-        // Skip rocks along the clean granite north-west viewing rim of Zhichun
         if (x > 437 && x < 452 && z < -405) continue;
 
         dummy.position.set(x, 0.08 + rand() * 0.26, z);
@@ -236,7 +240,6 @@ function createStoneBanks(tex: ImperialTextures) {
   dressShore(islands.zhichunWest, 1.35, 0.96, 0.92);
   for (const seg of islands.westCauseway) dressShore(seg, 6.0, 0.65, 0.92);
 
-  // Fill the narrow reed creek between zhichun & zhichunWest with lush overlapping water reeds
   for (let i = 0; i < 42; i++) {
     const cx = 429.5 + rand() * 6.5;
     const cz = -404 + rand() * 30;
@@ -275,8 +278,6 @@ export async function createTerrain(
   for (const patch of patches) terrain.add(new T.Mesh(patch, surface));
 
   if (data) {
-    // Distant ridge silhouette trees ONLY on Jade Spring Hill & Western Hills —
-    // EXCLUDE Longevity Hill so pale far-field ridge billboards NEVER poke through our near-field pine Grove!
     const stand = ridgeForest(
       height,
       randomSource(816),
@@ -290,10 +291,10 @@ export async function createTerrain(
 
   terrain.add(createStoneBanks(tex));
 
-  // Borrowed-scenery landmark: Yufeng Pagoda atop Jade Spring Hill (玉泉山玉峰塔)
+  // Borrowed-scenery landmark: Yufeng Pagoda atop Jade Spring Hill (玉泉山玉峰塔 — Blender AO-baked v5)
   void import("three/addons/loaders/GLTFLoader.js")
     .then(async ({ GLTFLoader }) => {
-      const res = await fetch(assetUrl("/summer-palace/models/yufeng-pagoda.glb?v=3"), { signal });
+      const res = await fetch(assetUrl("/summer-palace/models/yufeng-pagoda.glb?v=6"), { signal });
       if (!res.ok) return;
       const { scene } = await new GLTFLoader().parseAsync(await res.arrayBuffer(), "");
       signal.throwIfAborted();

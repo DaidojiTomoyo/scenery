@@ -38,33 +38,32 @@ function createImperialPlaques() {
 
   // 排云门
   const gatePlaque = createPlaque("排云门", 2.9, 1.15);
-  gatePlaque.position.set(axis.paiyunGate[0], 2.0 + 1.28 + 4.9, axis.paiyunGate[1] + 4.95);
+  gatePlaque.position.set(axis.paiyunGate[0], 1.95 + 5.6, axis.paiyunGate[1] + 4.72);
   group.add(gatePlaque);
 
   // 排云殿 (tall vertical gilded plaque under upper eaves)
   const paiyunPlaque = createPlaque("排云殿", 1.75, 2.55, { vertical: true });
-  paiyunPlaque.position.set(axis.paiyunHall[0], axis.paiyunY + 12.7, axis.paiyunHall[1] + 4.82);
+  paiyunPlaque.position.set(axis.paiyunHall[0], axis.paiyunY + 12.65, axis.paiyunHall[1] + 4.98);
   group.add(paiyunPlaque);
 
-  // 佛香阁 (tall vertical grand gilded plaque facing Kunming Lake)
-  const foxiangPlaque = createPlaque("佛香阁", 2.4, 3.6, { vertical: true });
-  foxiangPlaque.position.set(axis.foxiangPlinth[0], axis.foxiangTerraceY + 13.8, axis.foxiangPlinth[1] + 12.2);
+  // 佛香阁 (tall vertical grand gilded plaque centered under the upper octagonal eave, matching real photography!)
+  const foxiangPlaque = createPlaque("佛香阁", 2.35, 3.55, { vertical: true });
+  foxiangPlaque.position.set(axis.foxiangPlinth[0], axis.foxiangTerraceY + 27.6, axis.foxiangPlinth[1] + 7.95);
   group.add(foxiangPlaque);
 
   // 智慧海
   const zhihuiPlaque = createPlaque("智慧海", 2.8, 1.1, { bg: "#1c4d3e" });
-  zhihuiPlaque.position.set(axis.zhihuiHai[0], axis.zhihuiY + 6.2, axis.zhihuiHai[1] + 6.05);
+  zhihuiPlaque.position.set(axis.zhihuiHai[0], axis.zhihuiY + 6.65, axis.zhihuiHai[1] + 5.68);
   group.add(zhihuiPlaque);
 
-  // 知春亭
+  // 知春亭 (south-east lakeside architrave plaque visible from the classic postcard angle)
   const zhichunPlaque = createPlaque("知春亭", 2.1, 0.82);
-  zhichunPlaque.position.set(zhichunCenter[0], shoreDeckY + 4.7, zhichunCenter[1] - 4.18);
-  zhichunPlaque.rotation.y = Math.PI;
+  zhichunPlaque.position.set(zhichunCenter[0], shoreDeckY + 4.45, zhichunCenter[1] + 3.74);
   group.add(zhichunPlaque);
 
-  // 清晏舫 (mounted on the eastern lakeside broadside facing the stone quay)
-  const boatPlaque = createPlaque("清晏舫", 2.3, 0.82);
-  boatPlaque.position.set(landmarks.marbleBoat[0] + 3.85, 5.45, landmarks.marbleBoat[1] + 0.3);
+  // 清晏舫 (mounted flush on the eastern broadside mid-deck cornice facing the stone quay)
+  const boatPlaque = createPlaque("清晏舫", 2.35, 0.82);
+  boatPlaque.position.set(landmarks.marbleBoat[0] + 3.78, 5.68, landmarks.marbleBoat[1] - 0.8);
   boatPlaque.rotation.y = Math.PI / 2 - 0.08;
   group.add(boatPlaque);
 
@@ -89,16 +88,16 @@ function createImperialTrees(
   // 1. High-detail 3D foreground trees with real twisting trunks, bark bump, Taihu rockery, & sprig foliage (auto LOD)
   const bed = treeBeds(group, mobile, sprig);
   const heroTrees: [number, number, number, number, number, boolean, -1 | 1, boolean][] = [
-    // Zhichun Island foreground (right-side ancient lakeside tree framing northwest granite terrace; keep west horizon completely open for Jade Spring Hill!)
+    // Zhichun Island foreground trees framing Zhichun Pavilion cleanly without blocking pavilion or west horizon!
     [445.0, shoreDeckY - 0.12, -410.2, 0.94, 1102, false, -1, true],
-    [465, shoreDeckY - 0.12, -372, 0.94, 1103, false, -1, true],
-    [464, shoreDeckY - 0.12, -396, 0.86, 1104, false, 1, false],
-    [438.5, shoreDeckY - 0.12, -394.5, 0.82, 1119, false, 1, true],
+    [471.5, shoreDeckY - 0.12, -379.0, 0.96, 1103, false, -1, true],
+    [464.5, shoreDeckY - 0.12, -398.0, 0.86, 1104, false, 1, false],
+    [438.5, shoreDeckY - 0.12, -398.5, 0.84, 1119, false, 1, true],
     // Yunhui Arch & Paiyun Gate plaza flanking ancient scholar trees & pines (keep Paiyun Gate opening completely clear!)
-    [-14, shoreDeckY - 0.08, -482, 1.08, 1105, false, -1, true],
-    [29, shoreDeckY - 0.08, -486, 1.02, 1106, false, 1, true],
-    [-19, 3.2, -522, 1.1, 1107, false, -1, false],
-    [29, 3.2, -524, 1.05, 1108, false, 1, false],
+    [-16, shoreDeckY - 0.08, -480, 1.04, 1105, false, -1, false],
+    [31, shoreDeckY - 0.08, -484, 1.0, 1106, false, 1, false],
+    [-22, 3.2, -525, 1.08, 1107, false, -1, false],
+    [32, 3.2, -526, 1.04, 1108, false, 1, false],
     // Paiyun Hall forecourt ancient cypress guardians (flanking side halls)
     [-23, axis.paiyunY - 0.15, -547, 1.15, 1109, false, -1, true],
     [24, axis.paiyunY - 0.15, -547, 1.12, 1110, false, 1, true],
@@ -122,7 +121,7 @@ function createImperialTrees(
   // 2. Graceful weeping willows draping along Zhichun, East Shore, & Long Corridor waterfront
   const willowSpots: [number, number, number][] = [
     [454, -408, 1.05], // Zhichun north shore framing view
-    [418, -374, 1.05], // zhichunWest southern-tip willow (frames far left without blocking Jade Spring Hill)
+    [412, -376, 1.02], // zhichunWest southern-tip willow (frames far left without blocking center lake)
     [468, -365, 1.02],
     [474, -444, 1.12],
     [482, -295, 1.08],
@@ -131,6 +130,7 @@ function createImperialTrees(
     [478, 95, 1.04],
     [464, 215, 1.12],
     [-332, -500, 1.05],
+    [-341, -525, 0.98], // Overhanging weeping willow framing upper-right of Marble Boat view
     [-250, -514, 1.05],
     [-115, -504, 1.02],
     [115, -545, 1.08],
@@ -179,8 +179,9 @@ function createImperialTrees(
   const rDummy = new T.Object3D();
   const rTint = new T.Color();
   for (let frac = 0.015; frac <= 0.985; frac += 0.009) {
-    if (frac > 0.39 && frac < 0.54) continue; // Paiyun Gate axial opening
     const { point } = polylineSample(longCorridor, frac);
+    // Exact world-coordinate exclusion of the entire Yunhui Arch / Paiyun Gate axial forecourt (zero floating rocks!)
+    if (point[0] > -32 && point[0] < 42 && point[1] > -525 && point[1] < -472) continue;
     // Dense layered shrubs crowning the retaining wall top (7.6m..12.2m north, safely behind the 3.4m wall!)
     const sx = point[0] + (rand() - 0.5) * 3.5;
     const sz = point[1] - 7.6 - rand() * 4.6;
@@ -230,12 +231,19 @@ function createImperialTrees(
       false,
     );
   }
-  // Continuous misty willow tree line along the distant West Causeway (西堤六桥烟柳)
+  // Continuous low misty willow line along the distant West Causeway (西堤六桥烟柳)
   for (const ring of islands.westCauseway) {
-    for (let i = 0; i < ring.length; i++) {
-      const [px, pz] = ring[i];
-      if (i > 0 && Math.hypot(px - ring[i - 1][0], pz - ring[i - 1][1]) < 10) continue;
-      grove.add(px, shoreDeckY - 0.15, pz, 9.5 + rand() * 5, 9 + rand() * 4.5, leafyTints[i % 4], i % 4 === 0, false);
+    for (let i = 1; i < ring.length; i++) {
+      const a = ring[i - 1],
+        b = ring[i];
+      const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const steps = Math.max(1, Math.floor(seg / 14));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        const px = a[0] + (b[0] - a[0]) * t;
+        const pz = a[1] + (b[1] - a[1]) * t;
+        grove.add(px, shoreDeckY - 0.15, pz, 8.5 + rand() * 4, 6.8 + rand() * 3.2, leafyTints[(i + s) % 4], false, false);
+      }
     }
   }
   for (let i = 1; i < eastShorePath.length; i++) {
@@ -319,7 +327,7 @@ export async function createCoreLandmarks(
   await Promise.all(
     phase1Models.map(async (spec) => {
       try {
-        const res = await fetch(assetUrl(`/summer-palace/models/${spec.file}?v=4`), { signal });
+        const res = await fetch(assetUrl(`/summer-palace/models/${spec.file}?v=7`), { signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const { scene } = await loader.parseAsync(await res.arrayBuffer(), "");
         signal.throwIfAborted();
